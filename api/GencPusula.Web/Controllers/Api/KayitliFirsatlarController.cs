@@ -13,6 +13,8 @@ namespace GencPusula.Web.Controllers.Api;
 [Authorize(AuthenticationSchemes = "Bearer")]
 public class KayitliFirsatlarController : ControllerBase
 {
+    private static readonly string[] BasvuruDurumlari = ["İlgileniyorum", "Hazırlanıyorum", "Başvurdum"];
+
     private readonly ApplicationDbContext _db;
 
     public KayitliFirsatlarController(ApplicationDbContext db)
@@ -100,6 +102,38 @@ public class KayitliFirsatlarController : ControllerBase
         return StatusCode(201, KayitliFirsatDto.Olustur(kayit, firsat));
     }
 
+    [HttpPatch("{id:int}")]
+    public async Task<IActionResult> Guncelle(int id, KayitliFirsatGuncelleIstegi istek)
+    {
+        if (!BasvuruDurumlari.Contains(istek.BasvuruDurumu))
+            ModelState.AddModelError(nameof(istek.BasvuruDurumu), "Geçerli bir başvuru durumu seçin.");
+
+        if (!ModelState.IsValid) return ValidationProblem(ModelState);
+
+        var profilId = await ProfilIdGetirAsync();
+
+        var kayit = profilId is null
+            ? null
+            : await _db.BasvuruKayitlari
+                .Include(b => b.Firsat)
+                .FirstOrDefaultAsync(b => b.Id == id && b.KullaniciProfiliId == profilId);
+
+        if (kayit?.Firsat is null)
+        {
+            return NotFound(new
+            {
+                kod = "Bulunamadi",
+                mesaj = "Kayıt bulunamadı."
+            });
+        }
+
+        kayit.BasvuruDurumu = istek.BasvuruDurumu;
+        kayit.KisiselNotlar = istek.KisiselNotlar;
+        await _db.SaveChangesAsync();
+
+        return Ok(KayitliFirsatDto.Olustur(kayit, kayit.Firsat));
+    }
+
     [HttpDelete("{id:int}")]
     public async Task<IActionResult> Sil(int id)
     {
@@ -130,6 +164,16 @@ public class KayitliFirsatIstegi
 {
     [Range(1, int.MaxValue, ErrorMessage = "Fırsat seçilmelidir.")]
     public int FirsatId { get; set; }
+}
+
+public class KayitliFirsatGuncelleIstegi
+{
+    [Required]
+    [MaxLength(50)]
+    public string BasvuruDurumu { get; set; } = string.Empty;
+
+    [MaxLength(1000)]
+    public string? KisiselNotlar { get; set; }
 }
 
 public class KayitliFirsatDto
