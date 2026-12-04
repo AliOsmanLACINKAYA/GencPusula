@@ -1,3 +1,4 @@
+using System.Linq;
 using System.Security.Claims;
 using System.Threading.Tasks;
 using GencPusula.Web.Data;
@@ -21,6 +22,8 @@ namespace GencPusula.Web.Pages
         public Firsat? SeciliFirsat { get; set; }
         public UygunlukSonucu? UygunlukSonucu { get; set; }
         public bool ProfilKayitliMi { get; set; }
+        public bool KayitliMi { get; set; }
+        public string? MevcutBasvuruDurumu { get; set; }
 
         public async Task<IActionResult> OnGetAsync(int id)
         {
@@ -38,15 +41,120 @@ namespace GencPusula.Web.Pages
 
             if (!string.IsNullOrEmpty(kullaniciId))
             {
-                profil = await _db.Set<KullaniciProfili>()
+                profil = await _db.KullaniciProfilleri
                     .AsNoTracking()
                     .FirstOrDefaultAsync(p => p.KullaniciId == kullaniciId);
+
+                if (profil != null)
+                {
+                    var mevcutKayit = await _db.BasvuruKayitlari
+                        .AsNoTracking()
+                        .FirstOrDefaultAsync(b => b.KullaniciProfiliId == profil.Id && b.FirsatId == id);
+
+                    KayitliMi = mevcutKayit != null;
+                    MevcutBasvuruDurumu = mevcutKayit?.BasvuruDurumu;
+                }
             }
 
             ProfilKayitliMi = profil != null;
             UygunlukSonucu = UygunlukKurallari.Degerlendir(SeciliFirsat, profil);
 
             return Page();
+        }
+
+        public async Task<IActionResult> OnPostKayitDegistirAsync(int id)
+        {
+            var kullaniciId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (string.IsNullOrEmpty(kullaniciId))
+            {
+                return Challenge();
+            }
+
+            var firsatVarMi = await _db.Firsatlar
+                .AsNoTracking()
+                .AnyAsync(f => f.Id == id);
+
+            if (!firsatVarMi)
+            {
+                return RedirectToPage("/Firsatlar");
+            }
+
+            var profilId = await _db.KullaniciProfilleri
+                .Where(p => p.KullaniciId == kullaniciId)
+                .Select(p => (int?)p.Id)
+                .FirstOrDefaultAsync();
+
+            if (profilId == null)
+            {
+                TempData["UyariMesaji"] = "Fırsat kaydedebilmek için önce profil bilgilerinizi oluşturmalısınız.";
+                return RedirectToPage(new { id });
+            }
+
+            var mevcutKayit = await _db.BasvuruKayitlari
+                .FirstOrDefaultAsync(b => b.KullaniciProfiliId == profilId.Value && b.FirsatId == id);
+
+            if (mevcutKayit != null)
+            {
+                _db.BasvuruKayitlari.Remove(mevcutKayit);
+                await _db.SaveChangesAsync();
+                TempData["BilgiMesaji"] = "Fırsat kayıtlı listenizden çıkarıldı.";
+            }
+            else
+            {
+                var yeniKayit = new BasvuruKaydi
+                {
+                    KullaniciProfiliId = profilId.Value,
+                    FirsatId = id,
+                    BasvuruDurumu = BasvuruDurumlari.Ilgileniyorum
+                };
+
+                _db.BasvuruKayitlari.Add(yeniKayit);
+                await _db.SaveChangesAsync();
+                TempData["BasariMesaji"] = "Fırsat kayıtlı listenize eklendi.";
+            }
+
+            return RedirectToPage(new { id });
+        }
+
+        public async Task<IActionResult> OnPostDurumGuncelleAsync(int id, string basvuruDurumu)
+        {
+            var kullaniciId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (string.IsNullOrEmpty(kullaniciId))
+            {
+                return Challenge();
+            }
+
+            if (!BasvuruDurumlari.GecerliMi(basvuruDurumu))
+            {
+                TempData["UyariMesaji"] = "Geçersiz bir başvuru durumu seçildi.";
+                return RedirectToPage(new { id });
+            }
+
+            var profilId = await _db.KullaniciProfilleri
+                .Where(p => p.KullaniciId == kullaniciId)
+                .Select(p => (int?)p.Id)
+                .FirstOrDefaultAsync();
+
+            if (profilId == null)
+            {
+                TempData["UyariMesaji"] = "Önce profil bilgilerinizi oluşturmalısınız.";
+                return RedirectToPage(new { id });
+            }
+
+            var kayit = await _db.BasvuruKayitlari
+                .FirstOrDefaultAsync(b => b.KullaniciProfiliId == profilId.Value && b.FirsatId == id);
+
+            if (kayit == null)
+            {
+                TempData["UyariMesaji"] = "Durum güncelleyebilmek için önce fırsatı kaydetmelisiniz.";
+                return RedirectToPage(new { id });
+            }
+
+            kayit.BasvuruDurumu = basvuruDurumu;
+            await _db.SaveChangesAsync();
+            TempData["BasariMesaji"] = $"Başvuru durumu \"{basvuruDurumu}\" olarak güncellendi.";
+
+            return RedirectToPage(new { id });
         }
     }
 }

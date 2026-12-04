@@ -16,7 +16,7 @@ public class BasvuruKaydi
 
     [Required]
     [MaxLength(50)]
-    public string BasvuruDurumu { get; set; } = "İlgileniyorum";
+    public string BasvuruDurumu { get; set; } = BasvuruDurumlari.Ilgileniyorum;
 
     [MaxLength(1000)]
     public string? KisiselNotlar { get; set; }
