@@ -1,12 +1,232 @@
 ﻿@page
+@using System
+@using GencPusula.Web.Models
 @model GencPusula.Web.Pages.KayitliFirsatlarModel
 @{
     ViewData["Title"] = "Kayıtlı Fırsatlarım";
+    var filtreAktifMi = !string.IsNullOrWhiteSpace(Model.Arama) || !string.IsNullOrWhiteSpace(Model.DurumFiltresi);
 }
 
-
-<div class="d-flex justify-content-between align-items-center border-bottom pb-2 mb-4">
-    <h2 class="fw-bold mb-0">Kayıtlı Fırsatlarım ve Başvuru Durumları</h2>
-    <a asp-page="/Firsatlar" class="btn btn-outline-dark btn-sm">Yeni Fırsat Ara</a>
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 border-bottom pb-2 mb-4">
+    <div>
+        <h2 class="fw-bold mb-0">Kayıtlı Fırsatlarım</h2>
+        <p class="text-muted mb-0">Kaydettiğiniz tüm fırsatları, başvuru durumlarınızı ve kişisel notlarınızı bir arada takip edin.</p>
+    </div>
+    <a asp-page="/Firsatlar" class="btn btn-outline-dark btn-sm">Tüm Fırsatları Gör</a>
 </div>
 
+@if (TempData["BasariMesaji"] != null)
+{
+    <div class="alert alert-success alert-dismissible fade show" role="alert">
+        @TempData["BasariMesaji"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+}
+
+@if (TempData["UyariMesaji"] != null)
+{
+    <div class="alert alert-warning alert-dismissible fade show" role="alert">
+        @TempData["UyariMesaji"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+}
+
+@if (!Model.ProfilVarMi && !Model.YoneticiMi)
+{
+    <div class="card shadow-sm border-0 bg-light text-center py-5">
+        <div class="card-body">
+            <h5 class="fw-bold mb-2">Önce Profilinizi Oluşturmalısınız</h5>
+            <p class="text-muted mb-3">Fırsatları kaydedebilmek ve kayıtlı listenizi yönetebilmek için profil bilgilerinizi tamamlayın.</p>
+            <a asp-page="/Profil" class="btn btn-dark btn-sm">Profil Oluştur</a>
+        </div>
+    </div>
+}
+else if (Model.ToplamKayitSayisi == 0)
+{
+    <div class="card shadow-sm border-0 bg-light text-center py-5">
+        <div class="card-body">
+            <h5 class="fw-bold mb-2">Henüz Kayıtlı Bir Fırsatınız Bulunmuyor</h5>
+            <p class="text-muted mb-3">Fırsat detay sayfalarından ilgilendiğiniz ilanları kaydederek burada listeleyebilirsiniz.</p>
+            <a asp-page="/Firsatlar" class="btn btn-dark btn-sm">Fırsatları Keşfet</a>
+        </div>
+    </div>
+}
+else
+{
+    <div class="row g-3 mb-4">
+        <div class="col-6 col-md-3">
+            <a asp-page="/KayitliFirsatlar" class="text-decoration-none">
+                <div class="card shadow-sm h-100 @(string.IsNullOrWhiteSpace(Model.DurumFiltresi) ? "border-dark" : "")">
+                    <div class="card-body py-3">
+                        <div class="small text-muted">Toplam Kayıt</div>
+                        <div class="fs-4 fw-bold text-dark">@Model.ToplamKayitSayisi</div>
+                    </div>
+                </div>
+            </a>
+        </div>
+        <div class="col-6 col-md-3">
+            <a asp-page="/KayitliFirsatlar" asp-route-DurumFiltresi="@BasvuruDurumlari.Ilgileniyorum" class="text-decoration-none">
+                <div class="card shadow-sm h-100 @(Model.DurumFiltresi == BasvuruDurumlari.Ilgileniyorum ? "border-info" : "")">
+                    <div class="card-body py-3">
+                        <div class="small text-muted">İlgileniyorum</div>
+                        <div class="fs-4 fw-bold text-info">@Model.IlgileniyorumSayisi</div>
+                    </div>
+                </div>
+            </a>
+        </div>
+        <div class="col-6 col-md-3">
+            <a asp-page="/KayitliFirsatlar" asp-route-DurumFiltresi="@BasvuruDurumlari.Hazirlaniyorum" class="text-decoration-none">
+                <div class="card shadow-sm h-100 @(Model.DurumFiltresi == BasvuruDurumlari.Hazirlaniyorum ? "border-warning" : "")">
+                    <div class="card-body py-3">
+                        <div class="small text-muted">Hazırlanıyorum</div>
+                        <div class="fs-4 fw-bold text-warning">@Model.HazirlaniyorumSayisi</div>
+                    </div>
+                </div>
+            </a>
+        </div>
+        <div class="col-6 col-md-3">
+            <a asp-page="/KayitliFirsatlar" asp-route-DurumFiltresi="@BasvuruDurumlari.Basvurdum" class="text-decoration-none">
+                <div class="card shadow-sm h-100 @(Model.DurumFiltresi == BasvuruDurumlari.Basvurdum ? "border-success" : "")">
+                    <div class="card-body py-3">
+                        <div class="small text-muted">Başvurdum</div>
+                        <div class="fs-4 fw-bold text-success">@Model.BasvurdumSayisi</div>
+                    </div>
+                </div>
+            </a>
+        </div>
+    </div>
+
+    <form method="get" class="card shadow-sm mb-4">
+        <div class="card-body">
+            <div class="row g-2 align-items-end">
+                <div class="col-md-4">
+                    <label asp-for="Arama" class="form-label small fw-semibold mb-1">Ara</label>
+                    <input asp-for="Arama" class="form-control form-control-sm" placeholder="Başlık veya şehir ara..." />
+                </div>
+                <div class="col-md-3">
+                    <label asp-for="DurumFiltresi" class="form-label small fw-semibold mb-1">Başvuru Durumu</label>
+                    <select asp-for="DurumFiltresi" class="form-select form-select-sm">
+                        <option value="">Tüm Durumlar</option>
+                        @foreach (var durum in BasvuruDurumlari.Tumu)
+                        {
+                            <option value="@durum">@durum</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label asp-for="Siralama" class="form-label small fw-semibold mb-1">Sıralama</label>
+                    <select asp-for="Siralama" class="form-select form-select-sm">
+                        <option value="kayitTarihi">En Son Kaydedilenler</option>
+                        <option value="sonBasvuru">Son Başvuru Yaklaşanlar</option>
+                    </select>
+                </div>
+                <div class="col-md-2 d-flex gap-1">
+                    <button type="submit" class="btn btn-dark btn-sm flex-grow-1">Filtrele</button>
+                    @if (filtreAktifMi || Model.Siralama == "sonBasvuru")
+                    {
+                        <a asp-page="/KayitliFirsatlar" class="btn btn-outline-secondary btn-sm">Temizle</a>
+                    }
+                </div>
+            </div>
+        </div>
+    </form>
+
+    @if (Model.KayitliListesi.Count == 0)
+    {
+        <div class="alert alert-light border text-center py-4">
+            <div class="fw-semibold mb-2">Seçilen filtrelere uygun kayıtlı fırsat bulunamadı.</div>
+            <a asp-page="/KayitliFirsatlar" class="btn btn-outline-dark btn-sm">Tüm Kayıtlı Fırsatları Göster</a>
+        </div>
+    }
+    else
+    {
+        <div class="row g-3">
+            @foreach (var kayit in Model.KayitliListesi)
+            {
+                var firsat = kayit.Firsat!;
+                var guncellik = GuncellikDurumu.Hesapla(firsat.SonKontrolTarihi);
+                var durumRozeti = BasvuruDurumlari.RozetSinifiGetir(kayit.BasvuruDurumu);
+                var kalanGun = (firsat.SonBasvuruTarihi.Date - DateTime.Today).Days;
+                var kalanGunMetni = kalanGun < 0
+                    ? "Süresi Doldu"
+                    : kalanGun == 0
+                        ? "Son Gün"
+                        : $"{kalanGun} gün kaldı";
+                var kalanGunSinifi = kalanGun < 0
+                    ? "bg-secondary"
+                    : kalanGun <= 7
+                        ? "bg-danger"
+                        : "bg-light text-dark border";
+
+                UygunlukGorunumu? uygunlukGorunumu = null;
+                if (!Model.YoneticiMi && Model.UygunlukSonuclari.TryGetValue(firsat.Id, out var uygunlukSonucu))
+                {
+                    uygunlukGorunumu = UygunlukGorunumu.Olustur(uygunlukSonucu.Durum);
+                }
+
+                <div class="col-md-6">
+                    <div class="card shadow-sm h-100">
+                        <div class="card-header bg-white d-flex flex-wrap justify-content-between align-items-center gap-1 py-2">
+                            <div>
+                                <span class="badge bg-dark me-1">@firsat.FirsatTuru</span>
+                                <span class="badge @guncellik.Sinif me-1">@guncellik.Etiket</span>
+                                @if (uygunlukGorunumu != null)
+                                {
+                                    <span class="badge @uygunlukGorunumu.RozetSinifi me-1">@uygunlukGorunumu.Etiket</span>
+                                }
+                                <span class="badge @durumRozeti">@kayit.BasvuruDurumu</span>
+                            </div>
+                            <small class="text-muted">@firsat.Sehir</small>
+                        </div>
+
+                        <div class="card-body d-flex flex-column">
+                            <h5 class="card-title fw-bold mb-2">@firsat.Baslik</h5>
+                            <p class="card-text text-muted small flex-grow-1">
+                                @(firsat.Aciklama.Length > 140 ? firsat.Aciklama.Substring(0, 140) + "..." : firsat.Aciklama)
+                            </p>
+
+                            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 small mt-2 pb-2 border-bottom">
+                                <span class="text-danger fw-semibold">
+                                    Son Başvuru: @firsat.SonBasvuruTarihi.ToString("dd.MM.yyyy")
+                                </span>
+                                <span class="badge @kalanGunSinifi">@kalanGunMetni</span>
+                            </div>
+
+                            <div class="small text-muted mt-2">
+                                Kayıt Tarihi: @kayit.KayitTarihi.ToLocalTime().ToString("dd.MM.yyyy")
+                            </div>
+
+                            <form method="post" asp-page-handler="DurumGuncelle" asp-route-firsatId="@firsat.Id" class="mt-3">
+                                <div class="mb-2">
+                                    <label class="form-label small fw-semibold mb-1">Başvuru Durumu</label>
+                                    <select name="basvuruDurumu" class="form-select form-select-sm">
+                                        @foreach (var durum in BasvuruDurumlari.Tumu)
+                                        {
+                                            <option value="@durum" selected="@(kayit.BasvuruDurumu == durum)">@durum</option>
+                                        }
+                                    </select>
+                                </div>
+                                <div class="mb-2">
+                                    <label class="form-label small fw-semibold mb-1">Kişisel Not</label>
+                                    <textarea name="kisiselNotlar" class="form-control form-control-sm" rows="2" maxlength="1000" placeholder="Eksik belgeler, referans veya hatırlatma notunuzu yazın...">@kayit.KisiselNotlar</textarea>
+                                </div>
+                                <button type="submit" class="btn btn-outline-dark btn-sm w-100">Durum ve Notu Kaydet</button>
+                            </form>
+                        </div>
+
+                        <div class="card-footer bg-light d-flex justify-content-between align-items-center py-2">
+                            <a asp-page="/FirsatDetay" asp-route-id="@firsat.Id" class="btn btn-dark btn-sm">
+                                Detayı Gör
+                            </a>
+                            <form method="post" asp-page-handler="Kaldir" asp-route-firsatId="@firsat.Id" class="d-inline">
+                                <button type="submit" class="btn btn-outline-danger btn-sm">
+                                    Kayıttan Çıkar
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+}

@@ -22,6 +22,30 @@ else
     var gosterilecekDurum = yoneticiEksikIlanVarMi ? "BilgiEksik" : Model.UygunlukSonucu?.Durum;
     var uygunlukGorunumu = UygunlukGorunumu.Olustur(gosterilecekDurum);
 
+    @if (TempData["BasariMesaji"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show mt-3" role="alert">
+            @TempData["BasariMesaji"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    }
+
+    @if (TempData["BilgiMesaji"] != null)
+    {
+        <div class="alert alert-secondary alert-dismissible fade show mt-3" role="alert">
+            @TempData["BilgiMesaji"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    }
+
+    @if (TempData["UyariMesaji"] != null)
+    {
+        <div class="alert alert-warning alert-dismissible fade show mt-3" role="alert">
+            @TempData["UyariMesaji"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    }
+
     <div class="card shadow-sm mt-3">
         <div class="card-header bg-white d-flex justify-content-between align-items-center py-3">
             <div>
@@ -30,6 +54,10 @@ else
                 @if (uygunlukGosterilsinMi)
                 {
                     <span class="badge @uygunlukGorunumu.RozetSinifi me-2">@uygunlukGorunumu.Etiket</span>
+                }
+                @if (Model.KayitliMi && !string.IsNullOrWhiteSpace(Model.MevcutBasvuruDurumu))
+                {
+                    <span class="badge @BasvuruDurumlari.RozetSinifiGetir(Model.MevcutBasvuruDurumu) me-2">@Model.MevcutBasvuruDurumu</span>
                 }
                 <span class="text-muted">@Model.SeciliFirsat.Sehir</span>
             </div>
@@ -88,9 +116,6 @@ else
                                         <li>@uyari</li>
                                     }
                                 </ul>
-                                <div class="mt-3">
-                                    <a asp-page="/Yonetim/FirsatDuzenle" asp-route-id="@Model.SeciliFirsat.Id" class="btn btn-dark btn-sm">İlan Bilgilerini Tamamla</a>
-                                </div>
                             </div>
                         }
 
@@ -158,14 +183,53 @@ else
             </div>
         </div>
 
-        <div class="card-footer bg-light d-flex justify-content-between align-items-center py-3">
+        <div class="card-footer bg-light d-flex flex-wrap justify-content-between align-items-center gap-2 py-3">
             <a asp-page="/Firsatlar" class="btn btn-outline-secondary">← Listeye Geri Dön</a>
-            @if (yoneticiMi)
-            {
-                <a asp-page="/Yonetim/FirsatDuzenle" asp-route-id="@Model.SeciliFirsat.Id" class="btn btn-outline-primary btn-sm">
-                    Bu İlanı Düzenle
-                </a>
-            }
+            <div class="d-flex flex-wrap align-items-center gap-2">
+                @if (User.Identity?.IsAuthenticated == true)
+                {
+                    @if (Model.KayitliMi)
+                    {
+                        <form method="post" asp-page-handler="DurumGuncelle" asp-route-id="@Model.SeciliFirsat.Id" class="d-inline-flex align-items-center gap-1">
+                            <select name="basvuruDurumu" class="form-select form-select-sm" style="width: auto;">
+                                @foreach (var durum in BasvuruDurumlari.Tumu)
+                                {
+                                    <option value="@durum" selected="@(Model.MevcutBasvuruDurumu == durum)">@durum</option>
+                                }
+                            </select>
+                            <button type="submit" class="btn btn-dark btn-sm">Durumu Kaydet</button>
+                        </form>
+                    }
+
+                    <form method="post" asp-page-handler="KayitDegistir" asp-route-id="@Model.SeciliFirsat.Id" class="d-inline">
+                        @if (Model.KayitliMi)
+                        {
+                            <button type="submit" class="btn btn-warning btn-sm fw-semibold">
+                                Kaydedildi (Çıkar)
+                            </button>
+                        }
+                        else
+                        {
+                            <button type="submit" class="btn btn-outline-dark btn-sm">
+                                Fırsatı Kaydet
+                            </button>
+                        }
+                    </form>
+                }
+                else
+                {
+                    <a asp-area="Identity" asp-page="/Account/Login" asp-route-returnUrl="@Url.Page("/FirsatDetay", new { id = Model.SeciliFirsat.Id })" class="btn btn-outline-dark btn-sm">
+                        Kaydetmek için Giriş Yap
+                    </a>
+                }
+
+                @if (yoneticiMi)
+                {
+                    <a asp-page="/Yonetim/FirsatDuzenle" asp-route-id="@Model.SeciliFirsat.Id" class="btn btn-outline-primary btn-sm">
+                        Bu İlanı Düzenle
+                    </a>
+                }
+            </div>
         </div>
     </div>
 }
