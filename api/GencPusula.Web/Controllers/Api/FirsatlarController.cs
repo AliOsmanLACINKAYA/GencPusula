@@ -1,3 +1,4 @@
+using System.ComponentModel.DataAnnotations;
 using System.Security.Claims;
 using GencPusula.Web.Data;
 using GencPusula.Web.Models;
@@ -13,6 +14,8 @@ namespace GencPusula.Web.Controllers.Api;
 [Authorize(AuthenticationSchemes = "Bearer")]
 public class FirsatlarController : ControllerBase
 {
+    private static readonly string[] OnayDurumlari = ["Onay Bekliyor", "Onaylı", "Reddedildi"];
+
     private readonly ApplicationDbContext _db;
 
     public FirsatlarController(ApplicationDbContext db)
@@ -133,6 +136,90 @@ public class FirsatlarController : ControllerBase
         return StatusCode(201, FirsatDto.Olustur(firsat, null));
     }
 
+    [HttpPut("{id:int}")]
+    [Authorize(AuthenticationSchemes = "Bearer", Roles = Roller.Yonetici)]
+    public async Task<IActionResult> Guncelle(int id, Firsat istek)
+    {
+        var firsat = await _db.Firsatlar.FindAsync(id);
+
+        if (firsat is null)
+        {
+            return NotFound(new
+            {
+                kod = "Bulunamadi",
+                mesaj = "Fırsat bulunamadı."
+            });
+        }
+
+        if (!await _db.Kategoriler.AnyAsync(k => k.Ad == istek.FirsatTuru))
+            ModelState.AddModelError(nameof(istek.FirsatTuru), "Geçerli bir kategori seçin.");
+
+        if (!ModelState.IsValid) return ValidationProblem(ModelState);
+
+        firsat.FirsatTuru = istek.FirsatTuru;
+        firsat.Baslik = istek.Baslik;
+        firsat.Aciklama = istek.Aciklama;
+        firsat.SonBasvuruTarihi = DateTime.SpecifyKind(istek.SonBasvuruTarihi, DateTimeKind.Utc);
+        firsat.Sehir = istek.Sehir;
+        firsat.KaynakBaglantisi = istek.KaynakBaglantisi;
+        firsat.GerekliBolum = istek.GerekliBolum;
+        firsat.GerekliSinif = istek.GerekliSinif;
+        firsat.MinNotOrtalamasi = istek.MinNotOrtalamasi;
+        firsat.GerekliDilSeviyesi = istek.GerekliDilSeviyesi;
+        firsat.SonKontrolTarihi = DateTime.UtcNow;
+
+        await _db.SaveChangesAsync();
+
+        return Ok(FirsatDto.Olustur(firsat, null));
+    }
+
+    [HttpDelete("{id:int}")]
+    [Authorize(AuthenticationSchemes = "Bearer", Roles = Roller.Yonetici)]
+    public async Task<IActionResult> Sil(int id)
+    {
+        var firsat = await _db.Firsatlar.FindAsync(id);
+
+        if (firsat is null)
+        {
+            return NotFound(new
+            {
+                kod = "Bulunamadi",
+                mesaj = "Fırsat bulunamadı."
+            });
+        }
+
+        _db.Firsatlar.Remove(firsat);
+        await _db.SaveChangesAsync();
+
+        return NoContent();
+    }
+
+    [HttpPatch("{id:int}/onay")]
+    [Authorize(AuthenticationSchemes = "Bearer", Roles = Roller.Yonetici)]
+    public async Task<IActionResult> Onayla(int id, OnayIstegi istek)
+    {
+        if (!OnayDurumlari.Contains(istek.OnayDurumu))
+            ModelState.AddModelError(nameof(istek.OnayDurumu), "Geçerli bir onay durumu seçin.");
+
+        if (!ModelState.IsValid) return ValidationProblem(ModelState);
+
+        var firsat = await _db.Firsatlar.FindAsync(id);
+
+        if (firsat is null)
+        {
+            return NotFound(new
+            {
+                kod = "Bulunamadi",
+                mesaj = "Fırsat bulunamadı."
+            });
+        }
+
+        firsat.OnayDurumu = istek.OnayDurumu;
+        await _db.SaveChangesAsync();
+
+        return Ok(FirsatDto.Olustur(firsat, null));
+    }
+
     [HttpGet("{id:int}")]
     public async Task<IActionResult> Detay(int id)
     {
@@ -153,6 +240,13 @@ public class FirsatlarController : ControllerBase
 
         return Ok(FirsatDto.Olustur(firsat, profil));
     }
+}
+
+public class OnayIstegi
+{
+    [Required]
+    [MaxLength(20)]
+    public string OnayDurumu { get; set; } = string.Empty;
 }
 
 public class FirsatDto
