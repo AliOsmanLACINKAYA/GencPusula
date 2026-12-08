@@ -181,6 +181,28 @@ else
                     </div>
                 </div>
             </div>
+
+            @if (Model.KontrolMaddeleri.Count > 0)
+            {
+                <div class="card border mt-4">
+                    <div class="card-header bg-white d-flex justify-content-between align-items-center py-2">
+                        <h6 class="fw-bold mb-0">Başvuru Kontrol Listesi</h6>
+                        <span class="badge bg-secondary">@Model.KontrolMaddeleri.Count Adım</span>
+                    </div>
+                    <ul class="list-group list-group-flush">
+                        @foreach (var madde in Model.KontrolMaddeleri)
+                        {
+                            <li class="list-group-item">
+                                <div class="fw-semibold small">@madde.SiraNo. @madde.Baslik</div>
+                                @if (!string.IsNullOrWhiteSpace(madde.Aciklama))
+                                {
+                                    <div class="text-muted small mt-1">@madde.Aciklama</div>
+                                }
+                            </li>
+                        }
+                    </ul>
+                </div>
+            }
         </div>
 
         <div class="card-footer bg-light d-flex flex-wrap justify-content-between align-items-center gap-2 py-3">

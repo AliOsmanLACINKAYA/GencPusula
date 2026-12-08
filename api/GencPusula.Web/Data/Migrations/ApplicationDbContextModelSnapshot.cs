@@ -102,6 +102,7 @@ namespace GencPusula.Web.Data.Migrations
 
                     b.Property<string>("OnayDurumu")
                         .IsRequired()
+                        .ValueGeneratedOnAdd()
                         .HasMaxLength(20)
                         .HasColumnType("character varying(20)")
                         .HasDefaultValue("Onaylı");
@@ -133,6 +134,37 @@ namespace GencPusula.Web.Data.Migrations
                     b.HasKey("Ad");
 
                     b.ToTable("Kategoriler");
+                });
+
+            modelBuilder.Entity("GencPusula.Web.Models.KontrolListesiMaddesi", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Aciklama")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<string>("Baslik")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<int>("FirsatId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("SiraNo")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("FirsatId", "SiraNo")
+                        .IsUnique();
+
+                    b.ToTable("KontrolListesiMaddeleri");
                 });
 
             modelBuilder.Entity("GencPusula.Web.Models.KullaniciProfili", b =>
@@ -423,6 +455,17 @@ namespace GencPusula.Web.Data.Migrations
                         .IsRequired();
 
                     b.Navigation("Kategori");
+                });
+
+            modelBuilder.Entity("GencPusula.Web.Models.KontrolListesiMaddesi", b =>
+                {
+                    b.HasOne("GencPusula.Web.Models.Firsat", "Firsat")
+                        .WithMany()
+                        .HasForeignKey("FirsatId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Firsat");
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<string>", b =>

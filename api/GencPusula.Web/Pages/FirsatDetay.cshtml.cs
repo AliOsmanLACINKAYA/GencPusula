@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Linq;
 using System.Security.Claims;
 using System.Threading.Tasks;
@@ -21,6 +22,7 @@ namespace GencPusula.Web.Pages
 
         public Firsat? SeciliFirsat { get; set; }
         public UygunlukSonucu? UygunlukSonucu { get; set; }
+        public List<KontrolListesiMaddesi> KontrolMaddeleri { get; set; } = new();
         public bool ProfilKayitliMi { get; set; }
         public bool KayitliMi { get; set; }
         public string? MevcutBasvuruDurumu { get; set; }
@@ -35,6 +37,12 @@ namespace GencPusula.Web.Pages
             {
                 return RedirectToPage("/Firsatlar");
             }
+
+            KontrolMaddeleri = await _db.KontrolListesiMaddeleri
+                .AsNoTracking()
+                .Where(k => k.FirsatId == id)
+                .OrderBy(k => k.SiraNo)
+                .ToListAsync();
 
             var kullaniciId = User.FindFirstValue(ClaimTypes.NameIdentifier);
             KullaniciProfili? profil = null;

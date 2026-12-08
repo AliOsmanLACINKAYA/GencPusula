@@ -1,6 +1,7 @@
 ﻿using GencPusula.Web.Models;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
+using System.Reflection.Emit;
 
 namespace GencPusula.Web.Data;
 
@@ -19,7 +20,7 @@ public class ApplicationDbContext : IdentityDbContext
     public DbSet<Kategori> Kategoriler { get; set; }
     public DbSet<KullaniciProfili> KullaniciProfilleri { get; set; }
     public DbSet<BasvuruKaydi> BasvuruKayitlari { get; set; }
-
+    public DbSet<KontrolListesiMaddesi> KontrolListesiMaddeleri { get; set; }
     protected override void OnModelCreating(ModelBuilder builder)
     {
         base.OnModelCreating(builder);
@@ -53,6 +54,9 @@ public class ApplicationDbContext : IdentityDbContext
 
         builder.Entity<BasvuruKaydi>()
             .HasIndex(b => new { b.KullaniciProfiliId, b.FirsatId })
+            .IsUnique();
+        builder.Entity<KontrolListesiMaddesi>()
+            .HasIndex(k => new { k.FirsatId, k.SiraNo })
             .IsUnique();
     }
 }
