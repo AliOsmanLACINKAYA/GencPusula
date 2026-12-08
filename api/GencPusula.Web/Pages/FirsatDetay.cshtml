@@ -185,18 +185,50 @@ else
             @if (Model.KontrolMaddeleri.Count > 0)
             {
                 <div class="card border mt-4">
-                    <div class="card-header bg-white d-flex justify-content-between align-items-center py-2">
-                        <h6 class="fw-bold mb-0">Başvuru Kontrol Listesi</h6>
-                        <span class="badge bg-secondary">@Model.KontrolMaddeleri.Count Adım</span>
+                    <div class="card-header bg-white d-flex flex-wrap justify-content-between align-items-center gap-2 py-2">
+                        <div class="d-flex align-items-center gap-2">
+                            <h6 class="fw-bold mb-0">Başvuru Kontrol Listesi</h6>
+                            @if (User.Identity?.IsAuthenticated == true)
+                            {
+                                <span class="badge @(Model.TamamlananMaddeIdleri.Count == Model.KontrolMaddeleri.Count ? "bg-success" : "bg-secondary")">
+                                    @Model.TamamlananMaddeIdleri.Count / @Model.KontrolMaddeleri.Count Tamamlandı
+                                </span>
+                            }
+                            else
+                            {
+                                <span class="badge bg-secondary">@Model.KontrolMaddeleri.Count Adım</span>
+                            }
+                        </div>
+                        @if (User.Identity?.IsAuthenticated == true)
+                        {
+                            <a asp-page="/KontrolListesi" asp-route-firsatId="@Model.SeciliFirsat.Id" class="btn btn-dark btn-sm">
+                                Kontrol Listesi Ekranını Aç
+                            </a>
+                        }
+                        else
+                        {
+                            <a asp-area="Identity" asp-page="/Account/Login" asp-route-returnUrl="@Url.Page("/KontrolListesi", new { firsatId = Model.SeciliFirsat.Id })" class="btn btn-outline-dark btn-sm">
+                                Adımları İşaretlemek için Giriş Yap
+                            </a>
+                        }
                     </div>
                     <ul class="list-group list-group-flush">
                         @foreach (var madde in Model.KontrolMaddeleri)
                         {
-                            <li class="list-group-item">
-                                <div class="fw-semibold small">@madde.SiraNo. @madde.Baslik</div>
-                                @if (!string.IsNullOrWhiteSpace(madde.Aciklama))
+                            var tamamlandi = Model.TamamlananMaddeIdleri.Contains(madde.Id);
+                            <li class="list-group-item d-flex justify-content-between align-items-start gap-2 @(tamamlandi ? "list-group-item-success" : "")">
+                                <div>
+                                    <div class="fw-semibold small @(tamamlandi ? "text-decoration-line-through text-muted" : "")">
+                                        @madde.SiraNo. @madde.Baslik
+                                    </div>
+                                    @if (!string.IsNullOrWhiteSpace(madde.Aciklama))
+                                    {
+                                        <div class="text-muted small mt-1">@madde.Aciklama</div>
+                                    }
+                                </div>
+                                @if (tamamlandi)
                                 {
-                                    <div class="text-muted small mt-1">@madde.Aciklama</div>
+                                    <span class="badge bg-success">Tamamlandı</span>
                                 }
                             </li>
                         }

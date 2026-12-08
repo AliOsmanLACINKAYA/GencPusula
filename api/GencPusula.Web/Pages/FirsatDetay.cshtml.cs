@@ -23,6 +23,7 @@ namespace GencPusula.Web.Pages
         public Firsat? SeciliFirsat { get; set; }
         public UygunlukSonucu? UygunlukSonucu { get; set; }
         public List<KontrolListesiMaddesi> KontrolMaddeleri { get; set; } = new();
+        public HashSet<int> TamamlananMaddeIdleri { get; set; } = new();
         public bool ProfilKayitliMi { get; set; }
         public bool KayitliMi { get; set; }
         public string? MevcutBasvuruDurumu { get; set; }
@@ -61,6 +62,18 @@ namespace GencPusula.Web.Pages
 
                     KayitliMi = mevcutKayit != null;
                     MevcutBasvuruDurumu = mevcutKayit?.BasvuruDurumu;
+                }
+
+                if (KontrolMaddeleri.Count > 0)
+                {
+                    var maddeIdleri = KontrolMaddeleri.Select(m => m.Id).ToList();
+                    var tamamlananlar = await _db.KullaniciKontrolMaddeleri
+                        .AsNoTracking()
+                        .Where(k => k.KullaniciId == kullaniciId && k.TamamlandiMi && maddeIdleri.Contains(k.KontrolListesiMaddesiId))
+                        .Select(k => k.KontrolListesiMaddesiId)
+                        .ToListAsync();
+
+                    TamamlananMaddeIdleri = tamamlananlar.ToHashSet();
                 }
             }
 

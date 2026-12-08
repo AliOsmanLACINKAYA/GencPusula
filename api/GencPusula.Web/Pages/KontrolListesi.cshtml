@@ -1,0 +1,162 @@
+﻿@page "{firsatId:int}"
+@using GencPusula.Web.Models
+@model GencPusula.Web.Pages.KontrolListesiModel
+@{
+    ViewData["Title"] = Model.SeciliFirsat != null
+        ? $"{Model.SeciliFirsat.Baslik} - Kontrol Listesi"
+        : "Kontrol Listesi";
+}
+
+@if (Model.SeciliFirsat == null)
+{
+    <div class="alert alert-warning mt-4">
+        İlgili fırsat ilanı bulunamadı.
+    </div>
+    <a asp-page="/Firsatlar" class="btn btn-secondary">Fırsat Listesine Dön</a>
+}
+else
+{
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 border-bottom pb-2 mb-4">
+        <div>
+            <div class="mb-1">
+                <span class="badge bg-dark me-1">@Model.SeciliFirsat.FirsatTuru</span>
+                <span class="text-muted small">@Model.SeciliFirsat.Sehir</span>
+                <span class="text-danger fw-semibold small ms-2">
+                    Son Başvuru: @Model.SeciliFirsat.SonBasvuruTarihi.ToString("dd.MM.yyyy")
+                </span>
+            </div>
+            <h2 class="fw-bold mb-0">@Model.SeciliFirsat.Baslik</h2>
+            <p class="text-muted mb-0">Başvuru hazırlık adımlarınızı işaretleyerek ilerlemenizi takip edin.</p>
+        </div>
+        <div class="d-flex gap-2">
+            <a asp-page="/FirsatDetay" asp-route-id="@Model.SeciliFirsat.Id" class="btn btn-outline-dark btn-sm">
+                Fırsat Detayına Dön
+            </a>
+            <a asp-page="/KayitliFirsatlar" class="btn btn-outline-secondary btn-sm">
+                Kayıtlı Fırsatlarım
+            </a>
+        </div>
+    </div>
+
+    @if (TempData["BasariMesaji"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show" role="alert">
+            @TempData["BasariMesaji"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    }
+
+    @if (TempData["BilgiMesaji"] != null)
+    {
+        <div class="alert alert-secondary alert-dismissible fade show" role="alert">
+            @TempData["BilgiMesaji"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    }
+
+    <div class="card shadow-sm mb-4">
+        <div class="card-body">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+                <div>
+                    <h6 class="fw-bold mb-0">Hazırlık İlerlemesi</h6>
+                    <small class="text-muted">
+                        @Model.ToplamAdim adımdan @Model.TamamlananAdim tanesi tamamlandı.
+                    </small>
+                </div>
+                <div class="d-flex align-items-center gap-2">
+                    <span class="badge @(Model.IlerlemeYuzdesi == 100 ? "bg-success" : "bg-dark") fs-6">
+                        %@Model.IlerlemeYuzdesi
+                    </span>
+                    @if (Model.TamamlananAdim > 0)
+                    {
+                        <form method="post" asp-page-handler="TumunuSifirla" asp-route-firsatId="@Model.SeciliFirsat.Id" class="d-inline">
+                            <button type="submit" class="btn btn-outline-danger btn-sm">
+                                İşaretleri Temizle
+                            </button>
+                        </form>
+                    }
+                </div>
+            </div>
+
+            <div class="progress" style="height: 12px;">
+                <div class="progress-bar @(Model.IlerlemeYuzdesi == 100 ? "bg-success" : "bg-dark")"
+                     role="progressbar"
+                     style="width: @Model.IlerlemeYuzdesi%;"
+                     aria-valuenow="@Model.IlerlemeYuzdesi"
+                     aria-valuemin="0"
+                     aria-valuemax="100">
+                </div>
+            </div>
+
+            @if (Model.ToplamAdim > 0 && Model.TamamlananAdim == Model.ToplamAdim)
+            {
+                <div class="alert alert-success py-2 px-3 mt-3 mb-0 small">
+                    Tüm hazırlık adımlarını tamamladınız. Başvurunuzu son başvuru tarihinden önce resmi kaynak üzerinden gönderebilirsiniz.
+                </div>
+            }
+        </div>
+    </div>
+
+    <div class="card shadow-sm">
+        <div class="card-header bg-white d-flex justify-content-between align-items-center py-3">
+            <h5 class="fw-bold mb-0">Başvuru Kontrol Listesi</h5>
+            <span class="badge bg-secondary">@Model.TamamlananAdim / @Model.ToplamAdim Tamamlandı</span>
+        </div>
+
+        <ul class="list-group list-group-flush">
+            @foreach (var madde in Model.KontrolMaddeleri)
+            {
+                var tamamlandi = Model.IlerlemeDurumlari.TryGetValue(madde.Id, out var ilerleme) && ilerleme.TamamlandiMi;
+
+                <li class="list-group-item py-3 @(tamamlandi ? "list-group-item-success" : "")">
+                    <form method="post"
+                          asp-page-handler="AdimDegistir"
+                          asp-route-firsatId="@Model.SeciliFirsat.Id"
+                          asp-route-maddeId="@madde.Id"
+                          class="d-flex flex-wrap justify-content-between align-items-start gap-3">
+                        <div class="d-flex align-items-start gap-3 flex-grow-1">
+                            <input type="checkbox"
+                                   id="madde-@madde.Id"
+                                   class="form-check-input mt-1"
+                                   style="width: 1.25rem; height: 1.25rem; cursor: pointer;"
+                                   checked="@tamamlandi"
+                                   onchange="this.form.submit()" />
+                            <div>
+                                <label for="madde-@madde.Id"
+                                       class="fw-semibold d-block @(tamamlandi ? "text-decoration-line-through text-muted" : "text-dark")"
+                                       style="cursor: pointer;">
+                                    @madde.SiraNo. @madde.Baslik
+                                </label>
+                                @if (!string.IsNullOrWhiteSpace(madde.Aciklama))
+                                {
+                                    <div class="small text-muted mt-1">@madde.Aciklama</div>
+                                }
+                                @if (tamamlandi && ilerleme?.TamamlanmaTarihi != null)
+                                {
+                                    <div class="small text-success fw-semibold mt-1">
+                                        Tamamlandı: @ilerleme.TamamlanmaTarihi.Value.ToLocalTime().ToString("dd.MM.yyyy HH:mm")
+                                    </div>
+                                }
+                            </div>
+                        </div>
+
+                        <div>
+                            @if (tamamlandi)
+                            {
+                                <button type="submit" class="btn btn-success btn-sm">
+                                    Tamamlandı
+                                </button>
+                            }
+                            else
+                            {
+                                <button type="submit" class="btn btn-outline-dark btn-sm">
+                                    Tamamla
+                                </button>
+                            }
+                        </div>
+                    </form>
+                </li>
+            }
+        </ul>
+    </div>
+}

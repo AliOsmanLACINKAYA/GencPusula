@@ -21,6 +21,7 @@ public class ApplicationDbContext : IdentityDbContext
     public DbSet<KullaniciProfili> KullaniciProfilleri { get; set; }
     public DbSet<BasvuruKaydi> BasvuruKayitlari { get; set; }
     public DbSet<KontrolListesiMaddesi> KontrolListesiMaddeleri { get; set; }
+    public DbSet<KullaniciKontrolMaddesi> KullaniciKontrolMaddeleri { get; set; }
     protected override void OnModelCreating(ModelBuilder builder)
     {
         base.OnModelCreating(builder);
@@ -57,6 +58,9 @@ public class ApplicationDbContext : IdentityDbContext
             .IsUnique();
         builder.Entity<KontrolListesiMaddesi>()
             .HasIndex(k => new { k.FirsatId, k.SiraNo })
+            .IsUnique();
+        builder.Entity<KullaniciKontrolMaddesi>()
+            .HasIndex(k => new { k.KullaniciId, k.KontrolListesiMaddesiId })
             .IsUnique();
     }
 }

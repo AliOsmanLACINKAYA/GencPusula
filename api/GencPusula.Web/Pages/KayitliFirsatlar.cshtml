@@ -214,10 +214,15 @@ else
                             </form>
                         </div>
 
-                        <div class="card-footer bg-light d-flex justify-content-between align-items-center py-2">
-                            <a asp-page="/FirsatDetay" asp-route-id="@firsat.Id" class="btn btn-dark btn-sm">
-                                Detayı Gör
-                            </a>
+                        <div class="card-footer bg-light d-flex flex-wrap justify-content-between align-items-center gap-2 py-2">
+                            <div class="d-flex gap-2">
+                                <a asp-page="/FirsatDetay" asp-route-id="@firsat.Id" class="btn btn-dark btn-sm">
+                                    Detayı Gör
+                                </a>
+                                <a asp-page="/KontrolListesi" asp-route-firsatId="@firsat.Id" class="btn btn-outline-dark btn-sm">
+                                    Kontrol Listesi
+                                </a>
+                            </div>
                             <form method="post" asp-page-handler="Kaldir" asp-route-firsatId="@firsat.Id" class="d-inline">
                                 <button type="submit" class="btn btn-outline-danger btn-sm">
                                     Kayıttan Çıkar

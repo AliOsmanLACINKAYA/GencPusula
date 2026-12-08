@@ -167,6 +167,38 @@ namespace GencPusula.Web.Data.Migrations
                     b.ToTable("KontrolListesiMaddeleri");
                 });
 
+            modelBuilder.Entity("GencPusula.Web.Models.KullaniciKontrolMaddesi", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("KontrolListesiMaddesiId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("KullaniciId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("character varying(450)");
+
+                    b.Property<bool>("TamamlandiMi")
+                        .HasColumnType("boolean");
+
+                    b.Property<DateTime?>("TamamlanmaTarihi")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("KontrolListesiMaddesiId");
+
+                    b.HasIndex("KullaniciId", "KontrolListesiMaddesiId")
+                        .IsUnique();
+
+                    b.ToTable("KullaniciKontrolMaddeleri");
+                });
+
             modelBuilder.Entity("GencPusula.Web.Models.KullaniciProfili", b =>
                 {
                     b.Property<int>("Id")
@@ -466,6 +498,17 @@ namespace GencPusula.Web.Data.Migrations
                         .IsRequired();
 
                     b.Navigation("Firsat");
+                });
+
+            modelBuilder.Entity("GencPusula.Web.Models.KullaniciKontrolMaddesi", b =>
+                {
+                    b.HasOne("GencPusula.Web.Models.KontrolListesiMaddesi", "KontrolListesiMaddesi")
+                        .WithMany()
+                        .HasForeignKey("KontrolListesiMaddesiId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("KontrolListesiMaddesi");
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<string>", b =>
