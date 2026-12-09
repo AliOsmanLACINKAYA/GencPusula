@@ -13,6 +13,10 @@ void main() {
       'sonKontrolTarihi': '2026-11-05T00:00:00',
       'guncellikEtiketi': 'Güncel',
       'kaynakBaglantisi': 'https://ornek.com',
+      'gerekliBolum': 'Bilgisayar Mühendisliği',
+      'gerekliSinif': '3. Sınıf',
+      'minNotOrtalamasi': 2.75,
+      'gerekliDilSeviyesi': 'B1',
     });
 
     expect(firsat.id, 2);
@@ -21,6 +25,10 @@ void main() {
     expect(firsat.guncellikEtiketi, 'Güncel');
     expect(firsat.sonTarih, '15.12.2026');
     expect(firsat.sonKontrol, '05.11.2026');
+    expect(firsat.gerekliBolum, 'Bilgisayar Mühendisliği');
+    expect(firsat.gerekliSinif, '3. Sınıf');
+    expect(firsat.minNotOrtalamasi, 2.75);
+    expect(firsat.gerekliDilSeviyesi, 'B1');
   });
 
   test('son kontrol tarihi yoksa Belirtilmedi döner', () {

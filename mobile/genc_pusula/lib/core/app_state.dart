@@ -168,6 +168,21 @@ class AppState extends ChangeNotifier {
     return FirsatOzeti.fromJson(await _post('/api/firsatlar', govde));
   }
 
+  Future<FirsatOzeti> firsatGuncelle(
+    int id,
+    Map<String, dynamic> govde,
+  ) async {
+    return FirsatOzeti.fromJson(await _put('/api/firsatlar/$id', govde));
+  }
+
+  Future<void> firsatSil(int id) => _delete('/api/firsatlar/$id');
+
+  Future<FirsatOzeti> firsatOnayla(int id, String onayDurumu) async {
+    return FirsatOzeti.fromJson(
+      await _patch('/api/firsatlar/$id/onay', {'onayDurumu': onayDurumu}),
+    );
+  }
+
   int _kayitliFirsatSurumu = 0;
   int get kayitliFirsatSurumu => _kayitliFirsatSurumu;
 
@@ -250,17 +265,20 @@ class AppState extends ChangeNotifier {
   Future<Map<String, dynamic>> _post(
     String yol,
     Map<String, dynamic> govde,
-  ) async {
-    final veri = await _istek(() => _dio.post(yol, data: govde));
-    if (veri is Map<String, dynamic>) return veri;
-    throw const ApiHatasi('Sunucudan beklenmeyen bir yanıt geldi.');
-  }
+  ) => _govde(() => _dio.post(yol, data: govde));
 
   Future<Map<String, dynamic>> _put(
     String yol,
     Map<String, dynamic> govde,
-  ) async {
-    final veri = await _istek(() => _dio.put(yol, data: govde));
+  ) => _govde(() => _dio.put(yol, data: govde));
+
+  Future<Map<String, dynamic>> _patch(
+    String yol,
+    Map<String, dynamic> govde,
+  ) => _govde(() => _dio.patch(yol, data: govde));
+
+  Future<Map<String, dynamic>> _govde(Future<dynamic> Function() istek) async {
+    final veri = await _istek(istek);
     if (veri is Map<String, dynamic>) return veri;
     throw const ApiHatasi('Sunucudan beklenmeyen bir yanıt geldi.');
   }
@@ -298,6 +316,9 @@ class AppState extends ChangeNotifier {
       }
     }
 
+    if (e.response?.statusCode == 403) {
+      return 'Bu işlem için yetkiniz yok.';
+    }
     if (e.type == DioExceptionType.connectionError) {
       return 'Sunucuya bağlanılamadı. API açık mı?';
     }

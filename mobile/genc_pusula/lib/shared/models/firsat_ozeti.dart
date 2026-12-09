@@ -11,6 +11,10 @@ class FirsatOzeti {
     required this.guncellikEtiketi,
     required this.kaynakBaglantisi,
     this.onayDurumu = '',
+    this.gerekliBolum,
+    this.gerekliSinif,
+    this.minNotOrtalamasi,
+    this.gerekliDilSeviyesi,
   });
 
   final int id;
@@ -23,6 +27,10 @@ class FirsatOzeti {
   final String guncellikEtiketi;
   final String kaynakBaglantisi;
   final String onayDurumu;
+  final String? gerekliBolum;
+  final String? gerekliSinif;
+  final double? minNotOrtalamasi;
+  final String? gerekliDilSeviyesi;
 
   factory FirsatOzeti.fromJson(Map<String, dynamic> json) {
     return FirsatOzeti(
@@ -40,6 +48,10 @@ class FirsatOzeti {
       guncellikEtiketi: json['guncellikEtiketi']?.toString() ?? '',
       kaynakBaglantisi: json['kaynakBaglantisi']?.toString() ?? '',
       onayDurumu: json['onayDurumu']?.toString() ?? '',
+      gerekliBolum: json['gerekliBolum']?.toString(),
+      gerekliSinif: json['gerekliSinif']?.toString(),
+      minNotOrtalamasi: (json['minNotOrtalamasi'] as num?)?.toDouble(),
+      gerekliDilSeviyesi: json['gerekliDilSeviyesi']?.toString(),
     );
   }
 

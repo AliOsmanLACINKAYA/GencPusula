@@ -26,10 +26,13 @@ class _AdminScreenState extends State<AdminScreen> {
   final _not = TextEditingController();
   final _dil = TextEditingController();
 
+  final _kaydirma = ScrollController();
+
   List<FirsatOzeti> _firsatlar = [];
   List<String> _kategoriler = [];
   String? _kategori;
   DateTime? _sonTarih;
+  int? _duzenlenenId;
   bool _yukleniyor = true;
   bool _kaydediliyor = false;
 
@@ -53,6 +56,7 @@ class _AdminScreenState extends State<AdminScreen> {
 
   @override
   void dispose() {
+    _kaydirma.dispose();
     for (final kontrol in _kontroller) {
       kontrol.dispose();
     }
@@ -79,16 +83,20 @@ class _AdminScreenState extends State<AdminScreen> {
 
   Future<void> _tarihSec() async {
     final bugun = DateTime.now();
+    final ilk = DateTime(bugun.year, bugun.month, bugun.day);
+    final secili = _sonTarih;
     final tarih = await showDatePicker(
       context: context,
-      initialDate: bugun.add(const Duration(days: 14)),
-      firstDate: bugun,
+      initialDate: secili == null || secili.isBefore(ilk) ? ilk : secili,
+      firstDate: ilk,
       lastDate: bugun.add(const Duration(days: 365)),
     );
     if (tarih != null) {
       setState(() {
         _sonTarih = tarih;
-        _tarih.text = tarih.toString().split(' ').first;
+        final gun = tarih.day.toString().padLeft(2, '0');
+        final ay = tarih.month.toString().padLeft(2, '0');
+        _tarih.text = '$gun.$ay.${tarih.year}';
       });
     }
   }
@@ -104,36 +112,119 @@ class _AdminScreenState extends State<AdminScreen> {
       return;
     }
 
+    final duzenleme = _duzenlenenId != null;
+    final govde = <String, dynamic>{
+      'firsatTuru': _kategori,
+      'baslik': _baslik.text.trim(),
+      'aciklama': _aciklama.text.trim(),
+      'sehir': _sehir.text.trim(),
+      'sonBasvuruTarihi': _sonTarih!.toIso8601String(),
+      'kaynakBaglantisi': _kaynak.text.trim(),
+      'gerekliBolum': _bolum.text.trim(),
+      'gerekliSinif': _sinif.text.trim(),
+      'minNotOrtalamasi': double.tryParse(_not.text.replaceAll(',', '.')),
+      'gerekliDilSeviyesi': _dil.text.trim(),
+    };
+
     setState(() => _kaydediliyor = true);
     try {
-      await appState.firsatEkle({
-        'firsatTuru': _kategori,
-        'baslik': _baslik.text.trim(),
-        'aciklama': _aciklama.text.trim(),
-        'sehir': _sehir.text.trim(),
-        'sonBasvuruTarihi': _sonTarih!.toIso8601String(),
-        'kaynakBaglantisi': _kaynak.text.trim(),
-        'gerekliBolum': _bolum.text.trim(),
-        'gerekliSinif': _sinif.text.trim(),
-        'minNotOrtalamasi': double.tryParse(_not.text.replaceAll(',', '.')),
-        'gerekliDilSeviyesi': _dil.text.trim(),
-      });
+      if (duzenleme) {
+        await appState.firsatGuncelle(_duzenlenenId!, govde);
+      } else {
+        await appState.firsatEkle(govde);
+      }
       if (!mounted) return;
 
-      for (final kontrol in _kontroller) {
-        kontrol.clear();
-      }
-      setState(() {
-        _kategori = null;
-        _sonTarih = null;
-      });
-      _mesaj('Fırsat eklendi.');
+      setState(_formuTemizle);
+      _mesaj(duzenleme ? 'Fırsat güncellendi.' : 'Fırsat eklendi.');
       await _yukle();
     } catch (e) {
       if (!mounted) return;
       _mesaj(_hata(e));
     } finally {
       if (mounted) setState(() => _kaydediliyor = false);
+    }
+  }
+
+  void _formuTemizle() {
+    for (final kontrol in _kontroller) {
+      kontrol.clear();
+    }
+    _kategori = null;
+    _sonTarih = null;
+    _duzenlenenId = null;
+  }
+
+  void _duzenle(FirsatOzeti firsat) {
+    final tarih = firsat.sonBasvuruTarihi.toLocal();
+    setState(() {
+      _duzenlenenId = firsat.id;
+      _kategori = _kategoriler.contains(firsat.firsatTuru)
+          ? firsat.firsatTuru
+          : null;
+      _baslik.text = firsat.baslik;
+      _aciklama.text = firsat.aciklama;
+      _sehir.text = firsat.sehir;
+      _kaynak.text = firsat.kaynakBaglantisi;
+      _tarih.text = firsat.sonTarih;
+      _sonTarih = DateTime(tarih.year, tarih.month, tarih.day);
+      _bolum.text = firsat.gerekliBolum ?? '';
+      _sinif.text = firsat.gerekliSinif ?? '';
+      _not.text = firsat.minNotOrtalamasi?.toString() ?? '';
+      _dil.text = firsat.gerekliDilSeviyesi ?? '';
+    });
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!_kaydirma.hasClients) return;
+      _kaydirma.animateTo(
+        _kaydirma.position.maxScrollExtent,
+        duration: const Duration(milliseconds: 300),
+        curve: Curves.easeOut,
+      );
+    });
+  }
+
+  Future<void> _sil(FirsatOzeti firsat) async {
+    final onay = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Fırsatı sil'),
+        content: Text('“${firsat.baslik}” kalıcı olarak silinsin mi?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Vazgeç'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Sil'),
+          ),
+        ],
+      ),
+    );
+    if (onay != true || !mounted) return;
+
+    try {
+      await appState.firsatSil(firsat.id);
+      if (!mounted) return;
+      if (_duzenlenenId == firsat.id) setState(_formuTemizle);
+      _mesaj('Fırsat silindi.');
+      await _yukle();
+    } catch (e) {
+      if (!mounted) return;
+      _mesaj(_hata(e));
+    }
+  }
+
+  Future<void> _onayla(FirsatOzeti firsat, String durum) async {
+    if (firsat.onayDurumu == durum) return;
+    try {
+      await appState.firsatOnayla(firsat.id, durum);
+      if (!mounted) return;
+      _mesaj('Onay durumu güncellendi.');
+      await _yukle();
+    } catch (e) {
+      if (!mounted) return;
+      _mesaj(_hata(e));
     }
   }
 
@@ -163,6 +254,7 @@ class _AdminScreenState extends State<AdminScreen> {
       body: _yukleniyor
           ? const Center(child: CircularProgressIndicator())
           : ListView(
+              controller: _kaydirma,
               padding: const EdgeInsets.all(16),
               children: [
                 Text(
@@ -173,7 +265,9 @@ class _AdminScreenState extends State<AdminScreen> {
                 for (final firsat in _firsatlar) _satir(firsat),
                 const Divider(height: 32),
                 Text(
-                  'Yeni Fırsat Ekle',
+                  _duzenlenenId == null
+                      ? 'Yeni Fırsat Ekle'
+                      : 'Fırsatı Düzenle',
                   style: Theme.of(context).textTheme.titleLarge,
                 ),
                 const SizedBox(height: 12),
@@ -186,9 +280,12 @@ class _AdminScreenState extends State<AdminScreen> {
   Widget _satir(FirsatOzeti firsat) {
     return ListTile(
       contentPadding: EdgeInsets.zero,
+      onTap: () => _duzenle(firsat),
       title: Text(firsat.baslik, maxLines: 2, overflow: TextOverflow.ellipsis),
       subtitle: Wrap(
-        spacing: 6,
+        spacing: 8,
+        runSpacing: 4,
+        crossAxisAlignment: WrapCrossAlignment.center,
         children: [
           if (firsat.onayDurumu.isNotEmpty)
             EtiketBadge(
@@ -202,11 +299,40 @@ class _AdminScreenState extends State<AdminScreen> {
               text: firsat.guncellikEtiketi,
               color: AppColors.primary,
             ),
+          Text(
+            firsat.sonTarih,
+            style: const TextStyle(fontSize: 12, color: AppColors.muted),
+          ),
         ],
       ),
-      trailing: Text(
-        firsat.sonTarih,
-        style: const TextStyle(fontSize: 12, color: AppColors.muted),
+      trailing: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          IconButton(
+            onPressed: () => _duzenle(firsat),
+            tooltip: 'Düzenle',
+            icon: const Icon(Icons.edit_outlined),
+          ),
+          PopupMenuButton<String>(
+            tooltip: 'Onay ve silme',
+            onSelected: (deger) {
+              if (deger == 'sil') {
+                _sil(firsat);
+              } else {
+                _onayla(firsat, deger);
+              }
+            },
+            itemBuilder: (context) => const [
+              PopupMenuItem(value: 'Onaylı', child: Text('Onayla')),
+              PopupMenuItem(value: 'Reddedildi', child: Text('Reddet')),
+              PopupMenuItem(
+                value: 'Onay Bekliyor',
+                child: Text('Onay bekliyor'),
+              ),
+              PopupMenuItem(value: 'sil', child: Text('Sil')),
+            ],
+          ),
+        ],
       ),
     );
   }
@@ -286,11 +412,16 @@ class _AdminScreenState extends State<AdminScreen> {
             ],
           ),
           AppButton(
-            label: 'Fırsat Ekle',
-            icon: Icons.add,
+            label: _duzenlenenId == null ? 'Fırsat Ekle' : 'Güncelle',
+            icon: _duzenlenenId == null ? Icons.add : Icons.save_outlined,
             isLoading: _kaydediliyor,
             onPressed: _kaydet,
           ),
+          if (_duzenlenenId != null)
+            TextButton(
+              onPressed: () => setState(_formuTemizle),
+              child: const Text('Vazgeç'),
+            ),
         ],
       ),
     );
