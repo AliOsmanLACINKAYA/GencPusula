@@ -3,6 +3,9 @@
 @model GencPusula.Web.Pages.FirsatlarModel
 @{
     ViewData["Title"] = "Fırsatlar";
+    var filtreVarMi = !string.IsNullOrWhiteSpace(Model.AramaMetni)
+        || !string.IsNullOrWhiteSpace(Model.SeciliKategori)
+        || (Model.YoneticiMi && !string.IsNullOrWhiteSpace(Model.SeciliOnayDurumu));
 }
 
 <div class="d-flex justify-content-between align-items-center border-bottom pb-2 mb-4">
@@ -11,8 +14,9 @@
         <p class="text-muted mb-0">Son başvuru tarihine göre sıralanmıştır.</p>
     </div>
     <div class="d-flex gap-2">
-        @if (User.IsInRole(GencPusula.Web.Models.Roller.Yonetici))
+        @if (Model.YoneticiMi)
         {
+            <a asp-page="/Yonetim/FirsatOnay" class="btn btn-outline-warning text-dark btn-sm">Onay Bekleyenler</a>
             <a asp-page="/Yonetim/Firsatlar" class="btn btn-dark btn-sm">Fırsatları Yönet</a>
         }
         <a asp-page="/Index" class="btn btn-outline-secondary btn-sm">Ana Sayfaya Dön</a>
@@ -22,7 +26,7 @@
 <div class="card shadow-sm border-0 bg-light mb-4">
     <div class="card-body">
         <form method="get" class="row g-3 align-items-end">
-            <div class="col-md-5">
+            <div class="@(Model.YoneticiMi ? "col-md-4" : "col-md-5")">
                 <label for="AramaMetni" class="form-label fw-semibold small mb-1">Anahtar Kelime Ara</label>
                 <input type="text"
                        id="AramaMetni"
@@ -32,7 +36,7 @@
                        placeholder="Başlık, açıklama veya şehir ara..." />
             </div>
 
-            <div class="col-md-4">
+            <div class="@(Model.YoneticiMi ? "col-md-3" : "col-md-4")">
                 <label for="SeciliKategori" class="form-label fw-semibold small mb-1">Kategori (Fırsat Türü)</label>
                 <select id="SeciliKategori" name="SeciliKategori" class="form-select">
                     <option value="">Tümü</option>
@@ -50,9 +54,30 @@
                 </select>
             </div>
 
-            <div class="col-md-3 d-flex gap-2">
+            @if (Model.YoneticiMi)
+            {
+                <div class="col-md-3">
+                    <label for="SeciliOnayDurumu" class="form-label fw-semibold small mb-1">Onay Durumu</label>
+                    <select id="SeciliOnayDurumu" name="SeciliOnayDurumu" class="form-select">
+                        <option value="">Tümü</option>
+                        @foreach (var durum in OnayDurumlari.Tumu)
+                        {
+                            if (Model.SeciliOnayDurumu == durum)
+                            {
+                                <option value="@durum" selected>@durum</option>
+                            }
+                            else
+                            {
+                                <option value="@durum">@durum</option>
+                            }
+                        }
+                    </select>
+                </div>
+            }
+
+            <div class="@(Model.YoneticiMi ? "col-md-2" : "col-md-3") d-flex gap-2">
                 <button type="submit" class="btn btn-dark w-100">Filtrele</button>
-                @if (!string.IsNullOrWhiteSpace(Model.AramaMetni) || !string.IsNullOrWhiteSpace(Model.SeciliKategori))
+                @if (filtreVarMi)
                 {
                     <a asp-page="/Firsatlar" class="btn btn-outline-secondary">Temizle</a>
                 }
@@ -79,8 +104,14 @@ else
             <div class="col-md-6 mb-4">
                 <div class="card h-100 shadow-sm">
                     <div class="card-body d-flex flex-column">
-                        <div class="d-flex justify-content-between align-items-center mb-2">
-                            <span class="badge bg-dark">@firsat.FirsatTuru</span>
+                        <div class="d-flex flex-wrap justify-content-between align-items-center gap-1 mb-2">
+                            <div class="d-flex flex-wrap align-items-center gap-1">
+                                <span class="badge bg-dark">@firsat.FirsatTuru</span>
+                                @if (Model.YoneticiMi)
+                                {
+                                    <span class="badge @OnayDurumlari.RozetSinifiGetir(firsat.OnayDurumu)">@firsat.OnayDurumu</span>
+                                }
+                            </div>
                             <div class="d-flex align-items-center gap-2">
                                 <span class="badge @guncellik.Sinif">@guncellik.Etiket</span>
                                 <small class="text-muted">@firsat.Sehir</small>

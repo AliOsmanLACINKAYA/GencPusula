@@ -34,7 +34,9 @@ namespace GencPusula.Web.Pages
                 .AsNoTracking()
                 .FirstOrDefaultAsync(f => f.Id == id);
 
-            if (SeciliFirsat == null)
+            var yoneticiMi = User.IsInRole(Roller.Yonetici);
+
+            if (SeciliFirsat == null || (!yoneticiMi && SeciliFirsat.OnayDurumu != OnayDurumlari.Onayli))
             {
                 return RedirectToPage("/Firsatlar");
             }
@@ -91,11 +93,12 @@ namespace GencPusula.Web.Pages
                 return Challenge();
             }
 
-            var firsatVarMi = await _db.Firsatlar
+            var yoneticiMi = User.IsInRole(Roller.Yonetici);
+            var firsat = await _db.Firsatlar
                 .AsNoTracking()
-                .AnyAsync(f => f.Id == id);
+                .FirstOrDefaultAsync(f => f.Id == id);
 
-            if (!firsatVarMi)
+            if (firsat == null || (!yoneticiMi && firsat.OnayDurumu != OnayDurumlari.Onayli))
             {
                 return RedirectToPage("/Firsatlar");
             }

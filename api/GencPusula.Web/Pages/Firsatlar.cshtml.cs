@@ -26,13 +26,28 @@ namespace GencPusula.Web.Pages
         [BindProperty(SupportsGet = true)]
         public string? SeciliKategori { get; set; }
 
+        [BindProperty(SupportsGet = true)]
+        public string? SeciliOnayDurumu { get; set; }
+
+        public bool YoneticiMi { get; set; }
+
         public List<string> Kategoriler { get; set; } = new();
 
         public async Task OnGetAsync()
         {
             Kategoriler = await KategoriListesi.YukleAsync(_db);
+            YoneticiMi = User.IsInRole(Roller.Yonetici);
 
             var sorgu = _db.Firsatlar.AsNoTracking().AsQueryable();
+
+            if (!YoneticiMi)
+            {
+                sorgu = sorgu.Where(f => f.OnayDurumu == OnayDurumlari.Onayli);
+            }
+            else if (OnayDurumlari.GecerliMi(SeciliOnayDurumu))
+            {
+                sorgu = sorgu.Where(f => f.OnayDurumu == SeciliOnayDurumu);
+            }
 
             if (!string.IsNullOrWhiteSpace(AramaMetni))
             {

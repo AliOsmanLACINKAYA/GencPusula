@@ -25,6 +25,8 @@ public class FirsatlarController : ControllerBase
         ?? User.FindFirstValue("sub")
         ?? string.Empty;
 
+    private bool YoneticiMi => User.IsInRole(Roller.Yonetici);
+
     private Task<KullaniciProfili?> ProfilGetirAsync() =>
         _db.KullaniciProfilleri
             .AsNoTracking()
@@ -32,10 +34,20 @@ public class FirsatlarController : ControllerBase
 
     [HttpGet]
     [Authorize(AuthenticationSchemes = "Bearer")]
-    public async Task<IActionResult> Listele()
+    public async Task<IActionResult> Listele([FromQuery] string? onayDurumu = null)
     {
-        var firsatlar = await _db.Firsatlar
-            .AsNoTracking()
+        var sorgu = _db.Firsatlar.AsNoTracking().AsQueryable();
+
+        if (!YoneticiMi)
+        {
+            sorgu = sorgu.Where(f => f.OnayDurumu == OnayDurumlari.Onayli);
+        }
+        else if (OnayDurumlari.GecerliMi(onayDurumu))
+        {
+            sorgu = sorgu.Where(f => f.OnayDurumu == onayDurumu);
+        }
+
+        var firsatlar = await sorgu
             .OrderBy(f => f.SonBasvuruTarihi)
             .ToListAsync();
 
@@ -50,6 +62,7 @@ public class FirsatlarController : ControllerBase
         [FromQuery] string? kategori,
         [FromQuery] string? sehir,
         [FromQuery] string? arama,
+        [FromQuery] string? onayDurumu = null,
         [FromQuery] int sayfa = 1,
         [FromQuery] int sayfaBoyutu = 10)
     {
@@ -60,6 +73,15 @@ public class FirsatlarController : ControllerBase
         const string ascii = "iissgguuoocc";
 
         var sorgu = _db.Firsatlar.AsNoTracking().AsQueryable();
+
+        if (!YoneticiMi)
+        {
+            sorgu = sorgu.Where(f => f.OnayDurumu == OnayDurumlari.Onayli);
+        }
+        else if (OnayDurumlari.GecerliMi(onayDurumu))
+        {
+            sorgu = sorgu.Where(f => f.OnayDurumu == onayDurumu);
+        }
 
         if (!string.IsNullOrWhiteSpace(kategori))
         {
@@ -227,7 +249,7 @@ public class FirsatlarController : ControllerBase
             .AsNoTracking()
             .FirstOrDefaultAsync(f => f.Id == id);
 
-        if (firsat is null)
+        if (firsat is null || (!YoneticiMi && firsat.OnayDurumu != OnayDurumlari.Onayli))
         {
             return NotFound(new
             {

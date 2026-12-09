@@ -5,12 +5,13 @@
     ViewData["Title"] = "Fırsat Yönetimi";
 }
 
-<div class="d-flex justify-content-between align-items-center border-bottom pb-2 mb-4">
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 border-bottom pb-2 mb-4">
     <div>
         <h2 class="fw-bold mb-0">Fırsat Yönetim Paneli</h2>
-        <p class="text-muted mb-0">Sistemdeki fırsat ilanlarını ekleyebilir, düzenleyebilir ve silebilirsiniz.</p>
+        <p class="text-muted mb-0">Sistemdeki tüm fırsat ilanlarını onay durumlarıyla birlikte yönetebilirsiniz.</p>
     </div>
-    <div class="d-flex gap-2">
+    <div class="d-flex flex-wrap gap-2">
+        <a asp-page="/Yonetim/FirsatOnay" class="btn btn-outline-warning text-dark btn-sm">Onay Bekleyenler</a>
         <a asp-page="/Firsatlar" class="btn btn-outline-secondary btn-sm">Kullanıcı Listesini Gör</a>
         <a asp-page="/Yonetim/FirsatEkle" class="btn btn-dark btn-sm">+ Yeni Fırsat Ekle</a>
     </div>
@@ -24,12 +25,52 @@
     </div>
 }
 
+<form method="get" class="card shadow-sm border-0 bg-light mb-4">
+    <div class="card-body py-3">
+        <div class="row g-2 align-items-end">
+            <div class="col-md-4">
+                <label for="SeciliOnayDurumu" class="form-label fw-semibold small mb-1">Onay Durumuna Göre Filtrele</label>
+                <select id="SeciliOnayDurumu" name="SeciliOnayDurumu" class="form-select form-select-sm">
+                    <option value="">Tüm Kayıtlar</option>
+                    @foreach (var durum in OnayDurumlari.Tumu)
+                    {
+                        if (Model.SeciliOnayDurumu == durum)
+                        {
+                            <option value="@durum" selected>@durum</option>
+                        }
+                        else
+                        {
+                            <option value="@durum">@durum</option>
+                        }
+                    }
+                </select>
+            </div>
+            <div class="col-md-3 d-flex gap-2">
+                <button type="submit" class="btn btn-dark btn-sm">Filtrele</button>
+                @if (!string.IsNullOrWhiteSpace(Model.SeciliOnayDurumu))
+                {
+                    <a asp-page="/Yonetim/Firsatlar" class="btn btn-outline-secondary btn-sm">Temizle</a>
+                }
+            </div>
+        </div>
+    </div>
+</form>
+
 @if (Model.Firsatlar.Count == 0)
 {
     <div class="alert alert-info text-center py-4">
-        <h5 class="fw-bold mb-2">Kayıtlı Fırsat Bulunmuyor</h5>
-        <p class="mb-3">Henüz sisteme eklenmiş bir fırsat ilanı yok.</p>
-        <a asp-page="/Yonetim/FirsatEkle" class="btn btn-dark btn-sm">İlk Fırsatı Ekle</a>
+        @if (!string.IsNullOrWhiteSpace(Model.SeciliOnayDurumu))
+        {
+            <h5 class="fw-bold mb-2">Seçilen Durumda Fırsat Bulunmuyor</h5>
+            <p class="mb-3">"@Model.SeciliOnayDurumu" durumunda kayıtlı bir fırsat ilanı yok.</p>
+            <a asp-page="/Yonetim/Firsatlar" class="btn btn-dark btn-sm">Tüm Kayıtları Göster</a>
+        }
+        else
+        {
+            <h5 class="fw-bold mb-2">Kayıtlı Fırsat Bulunmuyor</h5>
+            <p class="mb-3">Henüz sisteme eklenmiş bir fırsat ilanı yok.</p>
+            <a asp-page="/Yonetim/FirsatEkle" class="btn btn-dark btn-sm">İlk Fırsatı Ekle</a>
+        }
     </div>
 }
 else
@@ -42,6 +83,7 @@ else
                     <th>Tür</th>
                     <th>Başlık</th>
                     <th>Şehir</th>
+                    <th>Onay Durumu</th>
                     <th>Son Başvuru</th>
                     <th>Son Kontrol</th>
                     <th>Kaynak</th>
@@ -56,6 +98,9 @@ else
                         <td><span class="badge bg-dark">@firsat.FirsatTuru</span></td>
                         <td class="fw-semibold">@firsat.Baslik</td>
                         <td>@firsat.Sehir</td>
+                        <td>
+                            <span class="badge @OnayDurumlari.RozetSinifiGetir(firsat.OnayDurumu)">@firsat.OnayDurumu</span>
+                        </td>
                         <td>@firsat.SonBasvuruTarihi.ToString("dd.MM.yyyy")</td>
                         <td>
                             @(firsat.SonKontrolTarihi.HasValue ? firsat.SonKontrolTarihi.Value.ToString("dd.MM.yyyy") : "Belirtilmedi")

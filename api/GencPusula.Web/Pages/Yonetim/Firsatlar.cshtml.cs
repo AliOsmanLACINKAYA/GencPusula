@@ -22,10 +22,19 @@ namespace GencPusula.Web.Pages.Yonetim
 
         public List<Firsat> Firsatlar { get; set; } = new();
 
+        [BindProperty(SupportsGet = true)]
+        public string? SeciliOnayDurumu { get; set; }
+
         public async Task OnGetAsync()
         {
-            Firsatlar = await _db.Firsatlar
-                .AsNoTracking()
+            var sorgu = _db.Firsatlar.AsNoTracking().AsQueryable();
+
+            if (OnayDurumlari.GecerliMi(SeciliOnayDurumu))
+            {
+                sorgu = sorgu.Where(f => f.OnayDurumu == SeciliOnayDurumu);
+            }
+
+            Firsatlar = await sorgu
                 .OrderBy(f => f.SonBasvuruTarihi)
                 .ToListAsync();
         }
