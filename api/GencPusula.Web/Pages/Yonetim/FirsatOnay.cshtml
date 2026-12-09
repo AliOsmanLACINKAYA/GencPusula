@@ -1,0 +1,230 @@
+﻿@page
+@using GencPusula.Web.Models
+@model GencPusula.Web.Pages.Yonetim.FirsatOnayModel
+@{
+    ViewData["Title"] = "Yönetici Onay Ekranı";
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 border-bottom pb-2 mb-4">
+    <div>
+        <h2 class="fw-bold mb-0">Yönetici Onay Ekranı</h2>
+        <p class="text-muted mb-0">Onay bekleyen fırsat ilanlarını inceleyip onaylayabilir veya reddedebilirsiniz.</p>
+    </div>
+    <a asp-page="/Yonetim/Firsatlar" class="btn btn-outline-dark btn-sm">Fırsat Yönetimine Dön</a>
+</div>
+
+<div id="islem-mesaji-alani"></div>
+
+<div class="row g-3 mb-4">
+    <div class="col-4">
+        <div class="card shadow-sm border-warning h-100">
+            <div class="card-body py-3">
+                <div class="small text-muted">Onay Bekliyor</div>
+                <div id="onay-bekleyen-sayisi" class="fs-4 fw-bold text-warning">@Model.OnayBekleyenSayisi</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-4">
+        <div class="card shadow-sm border-success h-100">
+            <div class="card-body py-3">
+                <div class="small text-muted">Onaylı</div>
+                <div id="onayli-sayisi" class="fs-4 fw-bold text-success">@Model.OnayliSayisi</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-4">
+        <div class="card shadow-sm border-danger h-100">
+            <div class="card-body py-3">
+                <div class="small text-muted">Reddedildi</div>
+                <div id="reddedilen-sayisi" class="fs-4 fw-bold text-danger">@Model.ReddedilenSayisi</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div id="bos-durum-karti" class="card shadow-sm border-0 bg-light text-center py-5 @(Model.OnayBekleyenler.Count == 0 ? "" : "d-none")">
+    <div class="card-body">
+        <h5 class="fw-bold mb-2">Onay Bekleyen Fırsat Bulunmuyor</h5>
+        <p class="text-muted mb-3">Tüm fırsat kayıtları değerlendirilmiş durumda.</p>
+        <a asp-page="/Yonetim/Firsatlar" class="btn btn-dark btn-sm">Tüm İlanları Yönet</a>
+    </div>
+</div>
+
+@if (Model.OnayBekleyenler.Count > 0)
+{
+    <div id="onay-tablo-karti" class="card shadow-sm">
+        <div class="card-header bg-white d-flex justify-content-between align-items-center py-3">
+            <h5 class="fw-bold mb-0">Onay Bekleyen İlanlar</h5>
+            <span class="badge bg-warning text-dark">@OnayDurumlari.OnayBekliyor</span>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Başlık</th>
+                        <th>Tür / Şehir</th>
+                        <th>Son Başvuru</th>
+                        <th>Durum</th>
+                        <th class="text-end">İşlemler</th>
+                    </tr>
+                </thead>
+                <tbody id="onay-tablo-govdesi">
+                    @foreach (var firsat in Model.OnayBekleyenler)
+                    {
+                        <tr id="firsat-satir-@firsat.Id">
+                            <td>
+                                <div class="fw-semibold">@firsat.Baslik</div>
+                                <div class="small text-muted">
+                                    @(firsat.Aciklama.Length > 100 ? firsat.Aciklama.Substring(0, 100) + "..." : firsat.Aciklama)
+                                </div>
+                            </td>
+                            <td>
+                                <span class="badge bg-dark d-inline-block mb-1">@firsat.FirsatTuru</span>
+                                <div class="small text-muted">@firsat.Sehir</div>
+                            </td>
+                            <td class="small text-danger fw-semibold">
+                                @firsat.SonBasvuruTarihi.ToString("dd.MM.yyyy")
+                            </td>
+                            <td>
+                                <span class="badge @OnayDurumlari.RozetSinifiGetir(firsat.OnayDurumu)">@firsat.OnayDurumu</span>
+                            </td>
+                            <td class="text-end">
+                                <div class="d-inline-flex flex-wrap justify-content-end gap-1">
+                                    <a asp-page="/FirsatDetay" asp-route-id="@firsat.Id" class="btn btn-outline-secondary btn-sm">
+                                        İncele
+                                    </a>
+                                    <a asp-page="/Yonetim/FirsatDuzenle" asp-route-id="@firsat.Id" class="btn btn-outline-primary btn-sm">
+                                        Düzenle
+                                    </a>
+                                    <button type="button"
+                                            class="btn btn-success btn-sm onay-islem-butonu"
+                                            data-firsat-id="@firsat.Id"
+                                            data-firsat-baslik="@firsat.Baslik"
+                                            data-onay-durumu="@OnayDurumlari.Onayli"
+                                            data-sayac-hedef="onayli-sayisi">
+                                        Onayla
+                                    </button>
+                                    <button type="button"
+                                            class="btn btn-outline-danger btn-sm onay-islem-butonu"
+                                            data-firsat-id="@firsat.Id"
+                                            data-firsat-baslik="@firsat.Baslik"
+                                            data-onay-durumu="@OnayDurumlari.Reddedildi"
+                                            data-sayac-hedef="reddedilen-sayisi">
+                                        Reddet
+                                    </button>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+}
+
+@section Scripts {
+    <script>
+        (function() {
+            const mesajAlani = document.getElementById("islem-mesaji-alani");
+            const bekleyenSayac = document.getElementById("onay-bekleyen-sayisi");
+            const tabloKarti = document.getElementById("onay-tablo-karti");
+            const tabloGovdesi = document.getElementById("onay-tablo-govdesi");
+            const bosDurumKarti = document.getElementById("bos-durum-karti");
+
+            function mesajGoster(metin, tur) {
+                mesajAlani.innerHTML = "";
+                const kutu = document.createElement("div");
+                kutu.className = "alert alert-" + tur + " alert-dismissible fade show";
+                kutu.setAttribute("role", "alert");
+                kutu.textContent = metin;
+
+                const kapat = document.createElement("button");
+                kapat.type = "button";
+                kapat.className = "btn-close";
+                kapat.setAttribute("data-bs-dismiss", "alert");
+                kapat.setAttribute("aria-label", "Close");
+                kutu.appendChild(kapat);
+
+                mesajAlani.appendChild(kutu);
+            }
+
+            async function onayDurumunuGuncelle(buton) {
+                const firsatId = buton.dataset.firsatId;
+                const firsatBaslik = buton.dataset.firsatBaslik;
+                const yeniDurum = buton.dataset.onayDurumu;
+                const hedefSayacId = buton.dataset.sayacHedef;
+                const satir = document.getElementById("firsat-satir-" + firsatId);
+                const satirButonlari = satir ? satir.querySelectorAll(".onay-islem-butonu") : [];
+
+                satirButonlari.forEach(function(b) {
+                    b.disabled = true;
+                });
+
+                try {
+                    const yanit = await fetch("/api/firsatlar/" + firsatId + "/onay", {
+                        method: "PATCH",
+                        credentials: "same-origin",
+                        headers: {
+                            "Content-Type": "application/json"
+                        },
+                        body: JSON.stringify({ onayDurumu: yeniDurum })
+                    });
+
+                    if (!yanit.ok) {
+                        let hataMesaji = "İşlem sırasında bir hata oluştu (HTTP " + yanit.status + ").";
+                        try {
+                            const hataVerisi = await yanit.json();
+                            if (hataVerisi && hataVerisi.mesaj) {
+                                hataMesaji = hataVerisi.mesaj;
+                            }
+                        } catch (e) {
+                        }
+                        mesajGoster(hataMesaji, "danger");
+                        satirButonlari.forEach(function(b) {
+                            b.disabled = false;
+                        });
+                        return;
+                    }
+
+                    if (satir) {
+                        satir.remove();
+                    }
+
+                    if (bekleyenSayac) {
+                        const mevcut = parseInt(bekleyenSayac.textContent, 10) || 0;
+                        bekleyenSayac.textContent = Math.max(0, mevcut - 1);
+                    }
+
+                    const hedefSayac = document.getElementById(hedefSayacId);
+                    if (hedefSayac) {
+                        const mevcutHedef = parseInt(hedefSayac.textContent, 10) || 0;
+                        hedefSayac.textContent = mevcutHedef + 1;
+                    }
+
+                    const bildirimTuru = hedefSayacId === "onayli-sayisi" ? "success" : "secondary";
+                    mesajGoster("\"" + firsatBaslik + "\" ilanı \"" + yeniDurum + "\" olarak güncellendi.", bildirimTuru);
+
+                    if (tabloGovdesi && tabloGovdesi.querySelectorAll("tr").length === 0) {
+                        if (tabloKarti) {
+                            tabloKarti.classList.add("d-none");
+                        }
+                        if (bosDurumKarti) {
+                            bosDurumKarti.classList.remove("d-none");
+                        }
+                    }
+                } catch (hata) {
+                    mesajGoster("Sunucuya bağlanılamadı. Lütfen tekrar deneyin.", "danger");
+                    satirButonlari.forEach(function(b) {
+                        b.disabled = false;
+                    });
+                }
+            }
+
+            document.querySelectorAll(".onay-islem-butonu").forEach(function(buton) {
+                buton.addEventListener("click", function() {
+                    onayDurumunuGuncelle(buton);
+                });
+            });
+        })();
+    </script>
+}

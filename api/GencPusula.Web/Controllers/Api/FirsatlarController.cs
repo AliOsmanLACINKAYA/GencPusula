@@ -11,11 +11,8 @@ namespace GencPusula.Web.Controllers.Api;
 
 [ApiController]
 [Route("api/firsatlar")]
-[Authorize(AuthenticationSchemes = "Bearer")]
 public class FirsatlarController : ControllerBase
 {
-    private static readonly string[] OnayDurumlari = ["Onay Bekliyor", "Onaylı", "Reddedildi"];
-
     private readonly ApplicationDbContext _db;
 
     public FirsatlarController(ApplicationDbContext db)
@@ -34,6 +31,7 @@ public class FirsatlarController : ControllerBase
             .FirstOrDefaultAsync(p => p.KullaniciId == KullaniciId);
 
     [HttpGet]
+    [Authorize(AuthenticationSchemes = "Bearer")]
     public async Task<IActionResult> Listele()
     {
         var firsatlar = await _db.Firsatlar
@@ -47,6 +45,7 @@ public class FirsatlarController : ControllerBase
     }
 
     [HttpGet("ara")]
+    [Authorize(AuthenticationSchemes = "Bearer")]
     public async Task<IActionResult> Ara(
         [FromQuery] string? kategori,
         [FromQuery] string? sehir,
@@ -195,10 +194,10 @@ public class FirsatlarController : ControllerBase
     }
 
     [HttpPatch("{id:int}/onay")]
-    [Authorize(AuthenticationSchemes = "Bearer", Roles = Roller.Yonetici)]
+    [Authorize(AuthenticationSchemes = "Bearer,Identity.Application", Roles = Roller.Yonetici)]
     public async Task<IActionResult> Onayla(int id, OnayIstegi istek)
     {
-        if (!OnayDurumlari.Contains(istek.OnayDurumu))
+        if (!OnayDurumlari.GecerliMi(istek.OnayDurumu))
             ModelState.AddModelError(nameof(istek.OnayDurumu), "Geçerli bir onay durumu seçin.");
 
         if (!ModelState.IsValid) return ValidationProblem(ModelState);
@@ -221,6 +220,7 @@ public class FirsatlarController : ControllerBase
     }
 
     [HttpGet("{id:int}")]
+    [Authorize(AuthenticationSchemes = "Bearer")]
     public async Task<IActionResult> Detay(int id)
     {
         var firsat = await _db.Firsatlar
