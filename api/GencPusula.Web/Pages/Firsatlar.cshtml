@@ -122,7 +122,10 @@ else
                         <div class="border-top pt-2 mt-2 small text-muted">
                             <div class="d-flex justify-content-between mb-1">
                                 <span><strong>Son Başvuru:</strong> @firsat.SonBasvuruTarihi.ToString("dd.MM.yyyy")</span>
-                                <span><strong>Son Kontrol:</strong> @(firsat.SonKontrolTarihi.HasValue ? firsat.SonKontrolTarihi.Value.ToString("dd.MM.yyyy") : "Belirtilmedi")</span>
+                                @if (Model.YoneticiMi)
+                                {
+                                    <span><strong>Son Kontrol:</strong> @(firsat.SonKontrolTarihi.HasValue ? firsat.SonKontrolTarihi.Value.ToString("dd.MM.yyyy") : "Belirtilmedi")</span>
+                                }
                             </div>
                             <div class="text-truncate">
                                 <strong>Kaynak:</strong>

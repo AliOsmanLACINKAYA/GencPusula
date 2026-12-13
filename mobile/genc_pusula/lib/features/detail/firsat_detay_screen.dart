@@ -152,8 +152,10 @@ class _FirsatDetayScreenState extends State<FirsatDetayScreen> {
             child: Column(
               children: [
                 _bilgiSatiri('Son başvuru', firsat.sonTarih, textTheme),
-                const Divider(height: 20),
-                _bilgiSatiri('Son kontrol', firsat.sonKontrol, textTheme),
+                if (firsat.sonKontrolTarihi != null) ...[
+                  const Divider(height: 20),
+                  _bilgiSatiri('Son kontrol', firsat.sonKontrol, textTheme),
+                ],
               ],
             ),
           ),

@@ -62,7 +62,7 @@ public class FirsatlarController : ControllerBase
 
         var profil = await ProfilGetirAsync();
 
-        return Ok(firsatlar.Select(f => FirsatDto.Olustur(f, profil)).ToList());
+        return Ok(firsatlar.Select(f => FirsatDto.Olustur(f, profil, YoneticiMi)).ToList());
     }
 
     [HttpGet("ara")]
@@ -123,7 +123,7 @@ public class FirsatlarController : ControllerBase
             Sayfa = sayfa,
             SayfaBoyutu = sayfaBoyutu,
             ToplamSayfa = (int)Math.Ceiling((double)toplamKayit / sayfaBoyutu),
-            Kayitlar = kayitlar.Select(f => FirsatDto.Olustur(f, profil)).ToList()
+            Kayitlar = kayitlar.Select(f => FirsatDto.Olustur(f, profil, YoneticiMi)).ToList()
         });
     }
 
@@ -142,7 +142,7 @@ public class FirsatlarController : ControllerBase
         _db.Firsatlar.Add(firsat);
         await _db.SaveChangesAsync();
 
-        return StatusCode(201, FirsatDto.Olustur(firsat, null));
+        return StatusCode(201, FirsatDto.Olustur(firsat, null, YoneticiMi));
     }
 
     [HttpPut("{id:int}")]
@@ -162,7 +162,7 @@ public class FirsatlarController : ControllerBase
 
         await _db.SaveChangesAsync();
 
-        return Ok(FirsatDto.Olustur(firsat, null));
+        return Ok(FirsatDto.Olustur(firsat, null, YoneticiMi));
     }
 
     [HttpDelete("{id:int}")]
@@ -195,7 +195,7 @@ public class FirsatlarController : ControllerBase
         firsat.OnayDurumu = istek.OnayDurumu;
         await _db.SaveChangesAsync();
 
-        return Ok(FirsatDto.Olustur(firsat, null));
+        return Ok(FirsatDto.Olustur(firsat, null, YoneticiMi));
     }
 
     [HttpGet("{id:int}")]
@@ -211,7 +211,7 @@ public class FirsatlarController : ControllerBase
 
         var profil = await ProfilGetirAsync();
 
-        return Ok(FirsatDto.Olustur(firsat, profil));
+        return Ok(FirsatDto.Olustur(firsat, profil, YoneticiMi));
     }
 }
 
@@ -240,7 +240,7 @@ public class FirsatDto
     public string? GerekliDilSeviyesi { get; set; }
     public UygunlukDto Uygunluk { get; set; } = new();
 
-    public static FirsatDto Olustur(Firsat firsat, KullaniciProfili? profil)
+    public static FirsatDto Olustur(Firsat firsat, KullaniciProfili? profil, bool sonKontroluGoster = false)
     {
         var sonuc = UygunlukKurallari.Degerlendir(firsat, profil);
 
@@ -252,7 +252,7 @@ public class FirsatDto
             FirsatTuru = firsat.FirsatTuru,
             Sehir = firsat.Sehir,
             SonBasvuruTarihi = firsat.SonBasvuruTarihi,
-            SonKontrolTarihi = firsat.SonKontrolTarihi,
+            SonKontrolTarihi = sonKontroluGoster ? firsat.SonKontrolTarihi : null,
             GuncellikEtiketi = GuncellikDurumu.Hesapla(firsat.SonKontrolTarihi).Etiket,
             KaynakBaglantisi = firsat.KaynakBaglantisi,
             OnayDurumu = firsat.OnayDurumu,
