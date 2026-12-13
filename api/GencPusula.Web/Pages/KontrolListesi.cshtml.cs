@@ -26,23 +26,22 @@ namespace GencPusula.Web.Pages
         public Firsat? SeciliFirsat { get; set; }
         public List<KontrolListesiMaddesi> KontrolMaddeleri { get; set; } = new();
         public Dictionary<int, KullaniciKontrolMaddesi> IlerlemeDurumlari { get; set; } = new();
-        public int ToplamAdim { get; set; }
-        public int TamamlananAdim { get; set; }
-        public int IlerlemeYuzdesi { get; set; }
+        public int ToplamAdim => KontrolMaddeleri.Count;
+        public int TamamlananAdim => IlerlemeDurumlari.Values.Count(k => k.TamamlandiMi);
+        public int IlerlemeYuzdesi => ToplamAdim == 0
+            ? 0
+            : (int)Math.Round((double)TamamlananAdim * 100 / ToplamAdim);
 
         public async Task<IActionResult> OnGetAsync(int firsatId)
         {
-            var kullaniciId = User.FindFirstValue(ClaimTypes.NameIdentifier);
-            if (string.IsNullOrEmpty(kullaniciId))
-            {
-                return Challenge();
-            }
+            var kullaniciId = User.FindFirstValue(ClaimTypes.NameIdentifier)!;
 
             SeciliFirsat = await _db.Firsatlar
                 .AsNoTracking()
                 .FirstOrDefaultAsync(f => f.Id == firsatId);
 
-            if (SeciliFirsat == null)
+            if (SeciliFirsat == null
+                || (!User.IsInRole(Roller.Yonetici) && SeciliFirsat.OnayDurumu != OnayDurumlari.Onayli))
             {
                 return RedirectToPage("/Firsatlar");
             }
@@ -56,111 +55,91 @@ namespace GencPusula.Web.Pages
             if (KontrolMaddeleri.Count == 0)
             {
                 var yeniMaddeler = KontrolListesiKurallari.SabitMaddeleriOlustur(SeciliFirsat);
-                _db.KontrolListesiMaddeleri.AddRange(yeniMaddeler);
-                await _db.SaveChangesAsync();
-
-                KontrolMaddeleri = await _db.KontrolListesiMaddeleri
-                    .AsNoTracking()
-                    .Where(k => k.FirsatId == firsatId)
-                    .OrderBy(k => k.SiraNo)
-                    .ToListAsync();
+                try
+                {
+                    _db.KontrolListesiMaddeleri.AddRange(yeniMaddeler);
+                    await _db.SaveChangesAsync();
+                    KontrolMaddeleri = yeniMaddeler;
+                }
+                catch (DbUpdateException)
+                {
+                    // Eşzamanlı istek maddeleri çoktan oluşturmuş; üretilenleri bırakıp yeniden oku.
+                    _db.ChangeTracker.Clear();
+                    KontrolMaddeleri = await _db.KontrolListesiMaddeleri
+                        .AsNoTracking()
+                        .Where(k => k.FirsatId == firsatId)
+                        .OrderBy(k => k.SiraNo)
+                        .ToListAsync();
+                }
             }
 
-            var maddeIdleri = KontrolMaddeleri.Select(m => m.Id).ToList();
+            var ilerlemeler = await _db.KullaniciKontrolMaddeleri
+                .AsNoTracking()
+                .Where(k => k.KullaniciId == kullaniciId
+                    && k.KontrolListesiMaddesi!.FirsatId == firsatId)
+                .ToListAsync();
 
-            if (maddeIdleri.Count > 0)
-            {
-                var ilerlemeler = await _db.KullaniciKontrolMaddeleri
-                    .AsNoTracking()
-                    .Where(k => k.KullaniciId == kullaniciId && maddeIdleri.Contains(k.KontrolListesiMaddesiId))
-                    .ToListAsync();
-
-                IlerlemeDurumlari = ilerlemeler.ToDictionary(k => k.KontrolListesiMaddesiId);
-            }
-
-            ToplamAdim = KontrolMaddeleri.Count;
-            TamamlananAdim = KontrolMaddeleri.Count(m =>
-                IlerlemeDurumlari.TryGetValue(m.Id, out var durum) && durum.TamamlandiMi);
-            IlerlemeYuzdesi = ToplamAdim == 0
-                ? 0
-                : (int)Math.Round((double)TamamlananAdim * 100 / ToplamAdim);
+            IlerlemeDurumlari = ilerlemeler.ToDictionary(k => k.KontrolListesiMaddesiId);
 
             return Page();
         }
 
         public async Task<IActionResult> OnPostAdimDegistirAsync(int firsatId, int maddeId)
         {
-            var kullaniciId = User.FindFirstValue(ClaimTypes.NameIdentifier);
-            if (string.IsNullOrEmpty(kullaniciId))
-            {
-                return Challenge();
-            }
+            var kullaniciId = User.FindFirstValue(ClaimTypes.NameIdentifier)!;
 
+            var yoneticiMi = User.IsInRole(Roller.Yonetici);
             var maddeVarMi = await _db.KontrolListesiMaddeleri
                 .AsNoTracking()
-                .AnyAsync(k => k.Id == maddeId && k.FirsatId == firsatId);
+                .AnyAsync(k => k.Id == maddeId && k.FirsatId == firsatId
+                    && (yoneticiMi || k.Firsat!.OnayDurumu == OnayDurumlari.Onayli));
 
             if (!maddeVarMi)
             {
                 return RedirectToPage(new { firsatId });
             }
 
-            var mevcutKayit = await _db.KullaniciKontrolMaddeleri
+            var kayit = await _db.KullaniciKontrolMaddeleri
                 .FirstOrDefaultAsync(k => k.KullaniciId == kullaniciId && k.KontrolListesiMaddesiId == maddeId);
 
-            if (mevcutKayit == null)
+            if (kayit == null)
             {
-                var yeniKayit = new KullaniciKontrolMaddesi
+                kayit = new KullaniciKontrolMaddesi
                 {
                     KullaniciId = kullaniciId,
-                    KontrolListesiMaddesiId = maddeId,
-                    TamamlandiMi = true,
-                    TamamlanmaTarihi = DateTime.UtcNow
+                    KontrolListesiMaddesiId = maddeId
                 };
+                _db.KullaniciKontrolMaddeleri.Add(kayit);
+            }
 
-                _db.KullaniciKontrolMaddeleri.Add(yeniKayit);
-                await _db.SaveChangesAsync();
+            kayit.TamamlandiMi = !kayit.TamamlandiMi;
+            kayit.TamamlanmaTarihi = kayit.TamamlandiMi ? DateTime.UtcNow : null;
+            await _db.SaveChangesAsync();
+
+            if (kayit.TamamlandiMi)
                 TempData["BasariMesaji"] = "Adım tamamlandı olarak işaretlendi.";
-            }
             else
-            {
-                mevcutKayit.TamamlandiMi = !mevcutKayit.TamamlandiMi;
-                mevcutKayit.TamamlanmaTarihi = mevcutKayit.TamamlandiMi ? DateTime.UtcNow : null;
-                await _db.SaveChangesAsync();
-                TempData["BilgiMesaji"] = mevcutKayit.TamamlandiMi
-                    ? "Adım tamamlandı olarak işaretlendi."
-                    : "Adım işareti kaldırıldı.";
-            }
+                TempData["BilgiMesaji"] = "Adım işareti kaldırıldı.";
 
             return RedirectToPage(new { firsatId });
         }
 
         public async Task<IActionResult> OnPostTumunuSifirlaAsync(int firsatId)
         {
-            var kullaniciId = User.FindFirstValue(ClaimTypes.NameIdentifier);
-            if (string.IsNullOrEmpty(kullaniciId))
-            {
-                return Challenge();
-            }
+            var kullaniciId = User.FindFirstValue(ClaimTypes.NameIdentifier)!;
 
-            var maddeIdleri = await _db.KontrolListesiMaddeleri
-                .AsNoTracking()
-                .Where(k => k.FirsatId == firsatId)
-                .Select(k => k.Id)
+            var yoneticiMi = User.IsInRole(Roller.Yonetici);
+            var kullaniciKayitlari = await _db.KullaniciKontrolMaddeleri
+                .Where(k => k.KullaniciId == kullaniciId
+                    && k.KontrolListesiMaddesi!.FirsatId == firsatId
+                    && (yoneticiMi || k.KontrolListesiMaddesi.Firsat!.OnayDurumu == OnayDurumlari.Onayli))
                 .ToListAsync();
 
-            if (maddeIdleri.Count > 0)
+            if (kullaniciKayitlari.Count > 0)
             {
-                var kullaniciKayitlari = await _db.KullaniciKontrolMaddeleri
-                    .Where(k => k.KullaniciId == kullaniciId && maddeIdleri.Contains(k.KontrolListesiMaddesiId))
-                    .ToListAsync();
-
-                if (kullaniciKayitlari.Count > 0)
-                {
-                    _db.KullaniciKontrolMaddeleri.RemoveRange(kullaniciKayitlari);
-                    await _db.SaveChangesAsync();
-                    TempData["BilgiMesaji"] = "Bu fırsat için tüm kontrol listesi işaretleri temizlendi.";
-                }
+                _db.KullaniciKontrolMaddeleri.RemoveRange(kullaniciKayitlari);
+                await _db.SaveChangesAsync();
+                TempData["BilgiMesaji"] = "Bu fırsat için tüm kontrol listesi işaretleri temizlendi.";
             }
 
             return RedirectToPage(new { firsatId });

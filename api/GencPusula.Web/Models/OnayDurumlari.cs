@@ -21,6 +21,12 @@ namespace GencPusula.Web.Models
             return !string.IsNullOrWhiteSpace(durum) && Tumu.Contains(durum);
         }
 
+        public static IQueryable<Firsat> OnayDurumunaGore(
+            this IQueryable<Firsat> sorgu, bool yoneticiMi, string? seciliDurum) =>
+            !yoneticiMi
+                ? sorgu.Where(f => f.OnayDurumu == Onayli)
+                : GecerliMi(seciliDurum) ? sorgu.Where(f => f.OnayDurumu == seciliDurum) : sorgu;
+
         public static string RozetSinifiGetir(string? durum)
         {
             return durum switch

@@ -43,7 +43,7 @@ namespace GencPusula.Web.Models
 
         [Display(Name = "Onay Durumu")]
         [StringLength(20)]
-        public string OnayDurumu { get; set; } = "Onaylı";
+        public string OnayDurumu { get; set; } = OnayDurumlari.Onayli;
 
         [Display(Name = "Bölüm Şartı")]
         [StringLength(250, ErrorMessage = "Bölüm şartı en fazla 250 karakter olabilir.")]

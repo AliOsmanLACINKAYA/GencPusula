@@ -88,7 +88,7 @@ public static class UygunlukKurallari
     private static string[] Parcala(string? metin) =>
         (metin ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
 
-    private static string Sadele(string? metin) => (metin ?? "")
+    internal static string Sadele(string? metin) => (metin ?? "")
         .Replace("İ", "i").Replace("I", "i").ToLowerInvariant()
         .Replace("ı", "i").Replace("ş", "s").Replace("ğ", "g")
         .Replace("ü", "u").Replace("ö", "o").Replace("ç", "c").Trim();

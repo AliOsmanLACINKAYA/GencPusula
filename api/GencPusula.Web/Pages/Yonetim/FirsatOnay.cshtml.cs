@@ -4,6 +4,7 @@ using System.Threading.Tasks;
 using GencPusula.Web.Data;
 using GencPusula.Web.Models;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
 
@@ -26,20 +27,39 @@ namespace GencPusula.Web.Pages.Yonetim
 
         public async Task OnGetAsync()
         {
-            var tumDurumlar = await _db.Firsatlar
+            var sayilar = await _db.Firsatlar
                 .AsNoTracking()
-                .Select(f => f.OnayDurumu)
+                .GroupBy(f => f.OnayDurumu)
+                .Select(g => new { Durum = g.Key, Sayi = g.Count() })
                 .ToListAsync();
 
-            OnayBekleyenSayisi = tumDurumlar.Count(d => d == OnayDurumlari.OnayBekliyor);
-            OnayliSayisi = tumDurumlar.Count(d => d == OnayDurumlari.Onayli);
-            ReddedilenSayisi = tumDurumlar.Count(d => d == OnayDurumlari.Reddedildi);
+            int SayiGetir(string durum) =>
+                sayilar.FirstOrDefault(x => x.Durum == durum)?.Sayi ?? 0;
+
+            OnayBekleyenSayisi = SayiGetir(OnayDurumlari.OnayBekliyor);
+            OnayliSayisi = SayiGetir(OnayDurumlari.Onayli);
+            ReddedilenSayisi = SayiGetir(OnayDurumlari.Reddedildi);
 
             OnayBekleyenler = await _db.Firsatlar
                 .AsNoTracking()
                 .Where(f => f.OnayDurumu == OnayDurumlari.OnayBekliyor)
                 .OrderBy(f => f.SonBasvuruTarihi)
                 .ToListAsync();
+        }
+
+        public async Task<IActionResult> OnPostOnayAsync(int id, string durum)
+        {
+            if (OnayDurumlari.GecerliMi(durum))
+            {
+                var firsat = await _db.Firsatlar.FindAsync(id);
+                if (firsat != null)
+                {
+                    firsat.OnayDurumu = durum;
+                    await _db.SaveChangesAsync();
+                }
+            }
+
+            return RedirectToPage();
         }
     }
 }

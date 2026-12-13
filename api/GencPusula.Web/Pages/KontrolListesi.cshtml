@@ -38,20 +38,15 @@ else
         </div>
     </div>
 
-    @if (TempData["BasariMesaji"] != null)
+    @foreach (var (anahtar, sinif) in new[] { ("BasariMesaji", "success"), ("BilgiMesaji", "secondary") })
     {
-        <div class="alert alert-success alert-dismissible fade show" role="alert">
-            @TempData["BasariMesaji"]
-            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-        </div>
-    }
-
-    @if (TempData["BilgiMesaji"] != null)
-    {
-        <div class="alert alert-secondary alert-dismissible fade show" role="alert">
-            @TempData["BilgiMesaji"]
-            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-        </div>
+        @if (TempData[anahtar] != null)
+        {
+            <div class="alert alert-@sinif alert-dismissible fade show" role="alert">
+                @TempData[anahtar]
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+        }
     }
 
     <div class="card shadow-sm mb-4">
@@ -138,21 +133,6 @@ else
                                     </div>
                                 }
                             </div>
-                        </div>
-
-                        <div>
-                            @if (tamamlandi)
-                            {
-                                <button type="submit" class="btn btn-success btn-sm">
-                                    Tamamlandı
-                                </button>
-                            }
-                            else
-                            {
-                                <button type="submit" class="btn btn-outline-dark btn-sm">
-                                    Tamamla
-                                </button>
-                            }
                         </div>
                     </form>
                 </li>

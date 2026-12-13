@@ -115,7 +115,7 @@ using (var scope = app.Services.CreateScope())
     var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
     await KategoriSeeder.CalistirAsync(db);
     await FirsatSeeder.CalistirAsync(db);
-    await KontrolListesiSeeder.SeedAsync(db);
+    await KontrolListesiSeeder.CalistirAsync(db);
 
     var adminEmail = builder.Configuration["Seed:AdminEmail"];
     var adminPassword = builder.Configuration["Seed:AdminPassword"];

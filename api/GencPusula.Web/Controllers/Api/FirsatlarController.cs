@@ -32,20 +32,29 @@ public class FirsatlarController : ControllerBase
             .AsNoTracking()
             .FirstOrDefaultAsync(p => p.KullaniciId == KullaniciId);
 
+    private static IActionResult Bulunamadi() =>
+        new NotFoundObjectResult(new { kod = "Bulunamadi", mesaj = "Fırsat bulunamadı." });
+
+    private static void Doldur(Firsat hedef, Firsat istek)
+    {
+        hedef.FirsatTuru = istek.FirsatTuru;
+        hedef.Baslik = istek.Baslik;
+        hedef.Aciklama = istek.Aciklama;
+        hedef.SonBasvuruTarihi = DateTime.SpecifyKind(istek.SonBasvuruTarihi, DateTimeKind.Utc);
+        hedef.Sehir = istek.Sehir;
+        hedef.KaynakBaglantisi = istek.KaynakBaglantisi;
+        hedef.GerekliBolum = istek.GerekliBolum;
+        hedef.GerekliSinif = istek.GerekliSinif;
+        hedef.MinNotOrtalamasi = istek.MinNotOrtalamasi;
+        hedef.GerekliDilSeviyesi = istek.GerekliDilSeviyesi;
+        hedef.SonKontrolTarihi = DateTime.UtcNow;
+    }
+
     [HttpGet]
     [Authorize(AuthenticationSchemes = "Bearer")]
     public async Task<IActionResult> Listele([FromQuery] string? onayDurumu = null)
     {
-        var sorgu = _db.Firsatlar.AsNoTracking().AsQueryable();
-
-        if (!YoneticiMi)
-        {
-            sorgu = sorgu.Where(f => f.OnayDurumu == OnayDurumlari.Onayli);
-        }
-        else if (OnayDurumlari.GecerliMi(onayDurumu))
-        {
-            sorgu = sorgu.Where(f => f.OnayDurumu == onayDurumu);
-        }
+        var sorgu = _db.Firsatlar.AsNoTracking().AsQueryable().OnayDurumunaGore(YoneticiMi, onayDurumu);
 
         var firsatlar = await sorgu
             .OrderBy(f => f.SonBasvuruTarihi)
@@ -72,16 +81,7 @@ public class FirsatlarController : ControllerBase
         const string turkce = "ıİşŞğĞüÜöÖçÇ";
         const string ascii = "iissgguuoocc";
 
-        var sorgu = _db.Firsatlar.AsNoTracking().AsQueryable();
-
-        if (!YoneticiMi)
-        {
-            sorgu = sorgu.Where(f => f.OnayDurumu == OnayDurumlari.Onayli);
-        }
-        else if (OnayDurumlari.GecerliMi(onayDurumu))
-        {
-            sorgu = sorgu.Where(f => f.OnayDurumu == onayDurumu);
-        }
+        var sorgu = _db.Firsatlar.AsNoTracking().AsQueryable().OnayDurumunaGore(YoneticiMi, onayDurumu);
 
         if (!string.IsNullOrWhiteSpace(kategori))
         {
@@ -136,20 +136,8 @@ public class FirsatlarController : ControllerBase
 
         if (!ModelState.IsValid) return ValidationProblem(ModelState);
 
-        var firsat = new Firsat
-        {
-            FirsatTuru = istek.FirsatTuru,
-            Baslik = istek.Baslik,
-            Aciklama = istek.Aciklama,
-            SonBasvuruTarihi = DateTime.SpecifyKind(istek.SonBasvuruTarihi, DateTimeKind.Utc),
-            Sehir = istek.Sehir,
-            KaynakBaglantisi = istek.KaynakBaglantisi,
-            GerekliBolum = istek.GerekliBolum,
-            GerekliSinif = istek.GerekliSinif,
-            MinNotOrtalamasi = istek.MinNotOrtalamasi,
-            GerekliDilSeviyesi = istek.GerekliDilSeviyesi,
-            SonKontrolTarihi = DateTime.UtcNow
-        };
+        var firsat = new Firsat();
+        Doldur(firsat, istek);
 
         _db.Firsatlar.Add(firsat);
         await _db.SaveChangesAsync();
@@ -163,31 +151,14 @@ public class FirsatlarController : ControllerBase
     {
         var firsat = await _db.Firsatlar.FindAsync(id);
 
-        if (firsat is null)
-        {
-            return NotFound(new
-            {
-                kod = "Bulunamadi",
-                mesaj = "Fırsat bulunamadı."
-            });
-        }
+        if (firsat is null) return Bulunamadi();
 
         if (!await _db.Kategoriler.AnyAsync(k => k.Ad == istek.FirsatTuru))
             ModelState.AddModelError(nameof(istek.FirsatTuru), "Geçerli bir kategori seçin.");
 
         if (!ModelState.IsValid) return ValidationProblem(ModelState);
 
-        firsat.FirsatTuru = istek.FirsatTuru;
-        firsat.Baslik = istek.Baslik;
-        firsat.Aciklama = istek.Aciklama;
-        firsat.SonBasvuruTarihi = DateTime.SpecifyKind(istek.SonBasvuruTarihi, DateTimeKind.Utc);
-        firsat.Sehir = istek.Sehir;
-        firsat.KaynakBaglantisi = istek.KaynakBaglantisi;
-        firsat.GerekliBolum = istek.GerekliBolum;
-        firsat.GerekliSinif = istek.GerekliSinif;
-        firsat.MinNotOrtalamasi = istek.MinNotOrtalamasi;
-        firsat.GerekliDilSeviyesi = istek.GerekliDilSeviyesi;
-        firsat.SonKontrolTarihi = DateTime.UtcNow;
+        Doldur(firsat, istek);
 
         await _db.SaveChangesAsync();
 
@@ -200,14 +171,7 @@ public class FirsatlarController : ControllerBase
     {
         var firsat = await _db.Firsatlar.FindAsync(id);
 
-        if (firsat is null)
-        {
-            return NotFound(new
-            {
-                kod = "Bulunamadi",
-                mesaj = "Fırsat bulunamadı."
-            });
-        }
+        if (firsat is null) return Bulunamadi();
 
         _db.Firsatlar.Remove(firsat);
         await _db.SaveChangesAsync();
@@ -226,14 +190,7 @@ public class FirsatlarController : ControllerBase
 
         var firsat = await _db.Firsatlar.FindAsync(id);
 
-        if (firsat is null)
-        {
-            return NotFound(new
-            {
-                kod = "Bulunamadi",
-                mesaj = "Fırsat bulunamadı."
-            });
-        }
+        if (firsat is null) return Bulunamadi();
 
         firsat.OnayDurumu = istek.OnayDurumu;
         await _db.SaveChangesAsync();
@@ -250,13 +207,7 @@ public class FirsatlarController : ControllerBase
             .FirstOrDefaultAsync(f => f.Id == id);
 
         if (firsat is null || (!YoneticiMi && firsat.OnayDurumu != OnayDurumlari.Onayli))
-        {
-            return NotFound(new
-            {
-                kod = "Bulunamadi",
-                mesaj = "Fırsat bulunamadı."
-            });
-        }
+            return Bulunamadi();
 
         var profil = await ProfilGetirAsync();
 

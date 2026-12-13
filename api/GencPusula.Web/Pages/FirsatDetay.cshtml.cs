@@ -68,10 +68,10 @@ namespace GencPusula.Web.Pages
 
                 if (KontrolMaddeleri.Count > 0)
                 {
-                    var maddeIdleri = KontrolMaddeleri.Select(m => m.Id).ToList();
                     var tamamlananlar = await _db.KullaniciKontrolMaddeleri
                         .AsNoTracking()
-                        .Where(k => k.KullaniciId == kullaniciId && k.TamamlandiMi && maddeIdleri.Contains(k.KontrolListesiMaddesiId))
+                        .Where(k => k.KullaniciId == kullaniciId && k.TamamlandiMi
+                            && k.KontrolListesiMaddesi!.FirsatId == id)
                         .Select(k => k.KontrolListesiMaddesiId)
                         .ToListAsync();
 

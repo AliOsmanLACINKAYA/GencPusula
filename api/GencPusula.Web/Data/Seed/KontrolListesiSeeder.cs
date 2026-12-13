@@ -9,32 +9,22 @@ namespace GencPusula.Web.Data.Seed
 {
     public static class KontrolListesiSeeder
     {
-        public static async Task SeedAsync(ApplicationDbContext db)
+        public static async Task CalistirAsync(ApplicationDbContext db)
         {
-            var mevcutFirsatIdleri = await db.KontrolListesiMaddeleri
-                .AsNoTracking()
-                .Select(k => k.FirsatId)
-                .Distinct()
-                .ToListAsync();
-
             var eksikFirsatlar = await db.Firsatlar
                 .AsNoTracking()
-                .Where(f => !mevcutFirsatIdleri.Contains(f.Id))
+                .Where(f => !db.KontrolListesiMaddeleri.Any(k => k.FirsatId == f.Id))
                 .ToListAsync();
 
-            if (eksikFirsatlar.Count == 0)
-            {
-                return;
-            }
+            var maddeler = eksikFirsatlar
+                .SelectMany(KontrolListesiKurallari.SabitMaddeleriOlustur)
+                .ToList();
 
-            var eklenecekMaddeler = new List<KontrolListesiMaddesi>();
-            foreach (var firsat in eksikFirsatlar)
+            if (maddeler.Count > 0)
             {
-                eklenecekMaddeler.AddRange(KontrolListesiKurallari.SabitMaddeleriOlustur(firsat));
+                db.KontrolListesiMaddeleri.AddRange(maddeler);
+                await db.SaveChangesAsync();
             }
-
-            db.KontrolListesiMaddeleri.AddRange(eklenecekMaddeler);
-            await db.SaveChangesAsync();
         }
     }
 }

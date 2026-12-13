@@ -62,14 +62,7 @@
                         <option value="">Tümü</option>
                         @foreach (var durum in OnayDurumlari.Tumu)
                         {
-                            if (Model.SeciliOnayDurumu == durum)
-                            {
-                                <option value="@durum" selected>@durum</option>
-                            }
-                            else
-                            {
-                                <option value="@durum">@durum</option>
-                            }
+                            <option value="@durum" selected="@(Model.SeciliOnayDurumu == durum)">@durum</option>
                         }
                     </select>
                 </div>

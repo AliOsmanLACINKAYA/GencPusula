@@ -38,16 +38,8 @@ namespace GencPusula.Web.Pages
             Kategoriler = await KategoriListesi.YukleAsync(_db);
             YoneticiMi = User.IsInRole(Roller.Yonetici);
 
-            var sorgu = _db.Firsatlar.AsNoTracking().AsQueryable();
-
-            if (!YoneticiMi)
-            {
-                sorgu = sorgu.Where(f => f.OnayDurumu == OnayDurumlari.Onayli);
-            }
-            else if (OnayDurumlari.GecerliMi(SeciliOnayDurumu))
-            {
-                sorgu = sorgu.Where(f => f.OnayDurumu == SeciliOnayDurumu);
-            }
+            var sorgu = _db.Firsatlar.AsNoTracking().AsQueryable()
+                .OnayDurumunaGore(YoneticiMi, SeciliOnayDurumu);
 
             if (!string.IsNullOrWhiteSpace(AramaMetni))
             {

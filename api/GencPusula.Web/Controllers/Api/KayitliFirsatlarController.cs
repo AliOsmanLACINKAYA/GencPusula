@@ -13,8 +13,6 @@ namespace GencPusula.Web.Controllers.Api;
 [Authorize(AuthenticationSchemes = "Bearer")]
 public class KayitliFirsatlarController : ControllerBase
 {
-    private static readonly string[] BasvuruDurumlari = ["İlgileniyorum", "Hazırlanıyorum", "Başvurdum"];
-
     private readonly ApplicationDbContext _db;
 
     public KayitliFirsatlarController(ApplicationDbContext db)
@@ -32,6 +30,17 @@ public class KayitliFirsatlarController : ControllerBase
             .Where(p => p.KullaniciId == KullaniciId)
             .Select(p => (int?)p.Id)
             .FirstOrDefaultAsync();
+
+    private static IActionResult Bulunamadi(string mesaj) =>
+        new NotFoundObjectResult(new { kod = "Bulunamadi", mesaj });
+
+    private async Task<BasvuruKaydi?> KayitGetirAsync(int id, int? profilId, bool firsatDahil = false)
+    {
+        if (profilId is null) return null;
+
+        var sorgu = _db.BasvuruKayitlari.Where(b => b.Id == id && b.KullaniciProfiliId == profilId);
+        return await (firsatDahil ? sorgu.Include(b => b.Firsat) : sorgu).FirstOrDefaultAsync();
+    }
 
     [HttpGet]
     public async Task<IActionResult> Listele()
@@ -59,14 +68,7 @@ public class KayitliFirsatlarController : ControllerBase
             .AsNoTracking()
             .FirstOrDefaultAsync(f => f.Id == istek.FirsatId);
 
-        if (firsat is null)
-        {
-            return NotFound(new
-            {
-                kod = "Bulunamadi",
-                mesaj = "Fırsat bulunamadı."
-            });
-        }
+        if (firsat is null) return Bulunamadi("Fırsat bulunamadı.");
 
         var profilId = await ProfilIdGetirAsync();
         if (profilId is null)
@@ -105,27 +107,15 @@ public class KayitliFirsatlarController : ControllerBase
     [HttpPatch("{id:int}")]
     public async Task<IActionResult> Guncelle(int id, KayitliFirsatGuncelleIstegi istek)
     {
-        if (!BasvuruDurumlari.Contains(istek.BasvuruDurumu))
+        if (!BasvuruDurumlari.GecerliMi(istek.BasvuruDurumu))
             ModelState.AddModelError(nameof(istek.BasvuruDurumu), "Geçerli bir başvuru durumu seçin.");
 
         if (!ModelState.IsValid) return ValidationProblem(ModelState);
 
         var profilId = await ProfilIdGetirAsync();
+        var kayit = await KayitGetirAsync(id, profilId, firsatDahil: true);
 
-        var kayit = profilId is null
-            ? null
-            : await _db.BasvuruKayitlari
-                .Include(b => b.Firsat)
-                .FirstOrDefaultAsync(b => b.Id == id && b.KullaniciProfiliId == profilId);
-
-        if (kayit?.Firsat is null)
-        {
-            return NotFound(new
-            {
-                kod = "Bulunamadi",
-                mesaj = "Kayıt bulunamadı."
-            });
-        }
+        if (kayit?.Firsat is null) return Bulunamadi("Kayıt bulunamadı.");
 
         kayit.BasvuruDurumu = istek.BasvuruDurumu;
         kayit.KisiselNotlar = istek.KisiselNotlar;
@@ -138,20 +128,9 @@ public class KayitliFirsatlarController : ControllerBase
     public async Task<IActionResult> Sil(int id)
     {
         var profilId = await ProfilIdGetirAsync();
+        var kayit = await KayitGetirAsync(id, profilId);
 
-        var kayit = profilId is null
-            ? null
-            : await _db.BasvuruKayitlari
-                .FirstOrDefaultAsync(b => b.Id == id && b.KullaniciProfiliId == profilId);
-
-        if (kayit is null)
-        {
-            return NotFound(new
-            {
-                kod = "Bulunamadi",
-                mesaj = "Kayıt bulunamadı."
-            });
-        }
+        if (kayit is null) return Bulunamadi("Kayıt bulunamadı.");
 
         _db.BasvuruKayitlari.Remove(kayit);
         await _db.SaveChangesAsync();

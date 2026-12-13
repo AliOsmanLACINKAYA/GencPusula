@@ -296,46 +296,41 @@ class AppState extends ChangeNotifier {
       final cevap = await istek();
       return cevap.data;
     } on DioException catch (e) {
-      throw ApiHatasi(_mesaj(e), kod: _kod(e));
+      throw _hata(e);
     } catch (_) {
       throw const ApiHatasi('Sunucudan beklenmeyen bir yanıt geldi.');
     }
   }
 
-  String _mesaj(DioException e) {
-    final veri = e.response?.data;
+  ApiHatasi _hata(DioException e) {
+    String? mesaj;
+    String? kod;
 
+    final veri = e.response?.data;
     if (veri is Map) {
-      final mesaj = veri['mesaj'];
-      if (mesaj is String && mesaj.isNotEmpty) return mesaj;
+      final k = veri['kod'];
+      if (k is String && k.isNotEmpty) kod = k;
+
+      final m = veri['mesaj'];
+      if (m is String && m.isNotEmpty) mesaj = m;
 
       final hatalar = veri['errors'];
-      if (hatalar is Map && hatalar.isNotEmpty) {
+      if (mesaj == null && hatalar is Map && hatalar.isNotEmpty) {
         final ilk = hatalar.values.first;
-        if (ilk is List && ilk.isNotEmpty) return ilk.first.toString();
+        if (ilk is List && ilk.isNotEmpty) mesaj = ilk.first.toString();
       }
     }
 
-    if (e.response?.statusCode == 403) {
-      return 'Bu işlem için yetkiniz yok.';
-    }
-    if (e.type == DioExceptionType.connectionError) {
-      return 'Sunucuya bağlanılamadı. API açık mı?';
-    }
-    if (e.type == DioExceptionType.connectionTimeout ||
-        e.type == DioExceptionType.receiveTimeout) {
-      return 'Sunucu yanıt vermedi. Tekrar dene.';
-    }
-    return 'Bir hata oluştu. Tekrar dene.';
-  }
+    mesaj ??= e.response?.statusCode == 403
+        ? 'Bu işlem için yetkiniz yok.'
+        : e.type == DioExceptionType.connectionError
+        ? 'Sunucuya bağlanılamadı. API açık mı?'
+        : e.type == DioExceptionType.connectionTimeout ||
+              e.type == DioExceptionType.receiveTimeout
+        ? 'Sunucu yanıt vermedi. Tekrar dene.'
+        : 'Bir hata oluştu. Tekrar dene.';
 
-  String? _kod(DioException e) {
-    final veri = e.response?.data;
-    if (veri is Map) {
-      final kod = veri['kod'];
-      if (kod is String && kod.isNotEmpty) return kod;
-    }
-    return null;
+    return ApiHatasi(mesaj, kod: kod);
   }
 
   Map<String, dynamic>? _payload(String token) {

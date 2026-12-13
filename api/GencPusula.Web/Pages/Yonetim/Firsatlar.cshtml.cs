@@ -27,12 +27,8 @@ namespace GencPusula.Web.Pages.Yonetim
 
         public async Task OnGetAsync()
         {
-            var sorgu = _db.Firsatlar.AsNoTracking().AsQueryable();
-
-            if (OnayDurumlari.GecerliMi(SeciliOnayDurumu))
-            {
-                sorgu = sorgu.Where(f => f.OnayDurumu == SeciliOnayDurumu);
-            }
+            var sorgu = _db.Firsatlar.AsNoTracking().AsQueryable()
+                .OnayDurumunaGore(true, SeciliOnayDurumu);
 
             Firsatlar = await sorgu
                 .OrderBy(f => f.SonBasvuruTarihi)
