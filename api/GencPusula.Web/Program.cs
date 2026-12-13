@@ -96,6 +96,8 @@ builder.Services.AddSwaggerGen(options =>
 });
 builder.Services.AddRazorPages();
 builder.Services.AddScoped<GencPusula.Web.Services.ProfilKayitServisi>();
+builder.Services.AddHttpClient();
+builder.Services.AddScoped<GencPusula.Web.Services.KaynakImportServisi>();
 
 var app = builder.Build();
 
