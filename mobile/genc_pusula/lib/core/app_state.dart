@@ -241,6 +241,18 @@ class AppState extends ChangeNotifier {
     _kayitliFirsatlarDegisti();
   }
 
+  Future<KayitliFirsat> kayitGuncelle(
+    KayitliFirsat kayit, {
+    String? basvuruDurumu,
+    String? kisiselNotlar,
+  }) async {
+    final veri = await _patch('/api/kayitli-firsatlar/${kayit.id}', {
+      'basvuruDurumu': basvuruDurumu ?? kayit.basvuruDurumu,
+      'kisiselNotlar': kisiselNotlar ?? kayit.kisiselNotlar,
+    });
+    return KayitliFirsat.fromJson(veri);
+  }
+
   void _kayitliFirsatlarDegisti() {
     _kayitliFirsatSurumu++;
     notifyListeners();

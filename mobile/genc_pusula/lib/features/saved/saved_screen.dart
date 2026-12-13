@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/app_state.dart';
+import '../../core/widgets/kayit_duzenleme.dart';
 import '../../core/theme/colors.dart';
 import '../../core/widgets/empty_state.dart';
 import '../../core/widgets/kategori_avatar.dart';
@@ -17,6 +18,7 @@ class SavedScreen extends StatefulWidget {
 class _SavedScreenState extends State<SavedScreen> {
   List<KayitliFirsat> _kayitlar = [];
   bool _yukleniyor = true;
+  bool _guncelleniyor = false;
   String? _hata;
   int _sonSurum = 0;
   int _istekNo = 0;
@@ -93,6 +95,38 @@ class _SavedScreenState extends State<SavedScreen> {
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(metin)));
   }
 
+  Future<void> _guncelle(
+    KayitliFirsat kayit, {
+    String? basvuruDurumu,
+    String? kisiselNotlar,
+  }) async {
+    if (_guncelleniyor) return;
+    _guncelleniyor = true;
+    try {
+      final sonuc = await appState.kayitGuncelle(
+        kayit,
+        basvuruDurumu: basvuruDurumu,
+        kisiselNotlar: kisiselNotlar,
+      );
+      if (!mounted) return;
+      setState(() {
+        final i = _kayitlar.indexWhere((k) => k.id == kayit.id);
+        if (i >= 0) _kayitlar[i] = sonuc;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      _mesaj(e is ApiHatasi ? e.mesaj : 'Kayıt güncellenemedi. Tekrar dene.');
+    } finally {
+      _guncelleniyor = false;
+    }
+  }
+
+  Future<void> _notDuzenle(KayitliFirsat kayit) async {
+    final not = await kisiselNotSor(context, kayit.kisiselNotlar);
+    if (not == null || !mounted) return;
+    await _guncelle(kayit, kisiselNotlar: not);
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -154,7 +188,10 @@ class _SavedScreenState extends State<SavedScreen> {
     );
 
     return Card(
-      child: ListTile(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          ListTile(
         contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
         leading: KategoriAvatar(kategori: kayit.firsatTuru),
         title: Text(
@@ -182,6 +219,16 @@ class _SavedScreenState extends State<SavedScreen> {
                 icon: const Icon(Icons.delete_outline),
               ),
         onTap: () => context.push('/firsat/${kayit.firsatId}'),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+            child: BasvuruAlani(
+              kayit: kayit,
+              onDurumSec: (durum) => _guncelle(kayit, basvuruDurumu: durum),
+              onNotDuzenle: () => _notDuzenle(kayit),
+            ),
+          ),
+        ],
       ),
     );
   }
