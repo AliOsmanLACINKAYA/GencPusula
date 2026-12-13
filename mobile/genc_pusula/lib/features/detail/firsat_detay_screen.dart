@@ -8,6 +8,8 @@ import '../../core/widgets/etiket_badge.dart';
 import '../../core/widgets/kaydet_ikonu.dart';
 import '../../shared/models/firsat_ozeti.dart';
 
+import '../../shared/models/kayitli_firsat.dart';
+import '../../shared/models/uygunluk.dart';
 class FirsatDetayScreen extends StatefulWidget {
   const FirsatDetayScreen({super.key, required this.id});
 
@@ -203,3 +205,49 @@ class _FirsatDetayScreenState extends State<FirsatDetayScreen> {
     };
   }
 }
+        if (!firsat.uygunluk.bosMu) ...[
+          const SizedBox(height: 20),
+          _uygunlukKarti(firsat.uygunluk),
+        ],
+  Widget _uygunlukKarti(Uygunluk uygunluk) {
+    final (etiket, renk) = switch (uygunluk.durum) {
+      'Uygun' => ('Uygun', AppColors.success),
+      'SartKarsilanmiyor' => ('Şart Karşılanmıyor', AppColors.error),
+      _ => ('Bilgi Eksik', AppColors.accent),
+    };
+    final textTheme = Theme.of(context).textTheme;
+    final uyarilar = [...uygunluk.profilUyarilari, ...uygunluk.ilanUyarilari];
+
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                EtiketBadge(text: etiket, color: renk),
+                const SizedBox(width: 8),
+                Text('Uygunluk', style: textTheme.titleSmall),
+              ],
+            ),
+            if (uygunluk.neden.isNotEmpty) ...[
+              const SizedBox(height: 8),
+              Text(uygunluk.neden, style: textTheme.bodyMedium),
+            ],
+            for (final uyari in uyarilar)
+              Padding(
+                padding: const EdgeInsets.only(top: 4),
+                child: Text(
+                  '• $uyari',
+                  style: textTheme.bodySmall?.copyWith(
+                    color: AppColors.muted,
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+

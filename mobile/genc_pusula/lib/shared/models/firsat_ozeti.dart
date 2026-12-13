@@ -1,3 +1,5 @@
+import 'uygunluk.dart';
+
 /// GET /api/firsatlar yanıtındaki tek bir fırsat.
 class FirsatOzeti {
   const FirsatOzeti({
@@ -15,6 +17,7 @@ class FirsatOzeti {
     this.gerekliSinif,
     this.minNotOrtalamasi,
     this.gerekliDilSeviyesi,
+    this.uygunluk = const Uygunluk(),
   });
 
   final int id;
@@ -31,6 +34,7 @@ class FirsatOzeti {
   final String? gerekliSinif;
   final double? minNotOrtalamasi;
   final String? gerekliDilSeviyesi;
+  final Uygunluk uygunluk;
 
   factory FirsatOzeti.fromJson(Map<String, dynamic> json) {
     return FirsatOzeti(
@@ -52,6 +56,7 @@ class FirsatOzeti {
       gerekliSinif: json['gerekliSinif']?.toString(),
       minNotOrtalamasi: (json['minNotOrtalamasi'] as num?)?.toDouble(),
       gerekliDilSeviyesi: json['gerekliDilSeviyesi']?.toString(),
+      uygunluk: Uygunluk.fromJson(json['uygunluk'] as Map<String, dynamic>?),
     );
   }
 
