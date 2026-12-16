@@ -45,6 +45,12 @@ public class KaynakImportServisi
             catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or System.Text.Json.JsonException) { }
         }
 
+        return await KaydetAsync(adaylar);
+    }
+
+    /// <summary>Çekilen adayları tekilleştirir; yenileri "Onay Bekliyor" olarak ekler.</summary>
+    public async Task<(int Eklenen, int Tekrar)> KaydetAsync(IEnumerable<Firsat> adaylar)
+    {
         var mevcut = new Dictionary<string, Firsat>();
         foreach (var firsat in await _db.Firsatlar.ToListAsync())
         {
