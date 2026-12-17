@@ -11,12 +11,12 @@ namespace GencPusula.Web.Models
         public int Id { get; set; }
 
         [Required(ErrorMessage = "Fırsat türü zorunludur.")]
-        [StringLength(50)]
+        [StringLength(50, ErrorMessage = "Fırsat türü en fazla 50 karakter olabilir.")]
         [Display(Name = "Fırsat Türü")]
         public string FirsatTuru { get; set; } = string.Empty;
 
         [Required(ErrorMessage = "Başlık alanı zorunludur.")]
-        [StringLength(200)]
+        [StringLength(200, ErrorMessage = "Başlık en fazla 200 karakter olabilir.")]
         [Display(Name = "Başlık")]
         public string Baslik { get; set; } = string.Empty;
 
@@ -30,19 +30,19 @@ namespace GencPusula.Web.Models
         public DateTime SonBasvuruTarihi { get; set; }
 
         [Required(ErrorMessage = "Şehir bilgisi zorunludur.")]
-        [StringLength(100)]
+        [StringLength(100, ErrorMessage = "Şehir bilgisi en fazla 100 karakter olabilir.")]
         [Display(Name = "Şehir Bilgisi")]
         public string Sehir { get; set; } = string.Empty;
 
         [Required(ErrorMessage = "Kaynak bağlantısı zorunludur.")]
         [Url(ErrorMessage = "Geçerli bir web adresi (http:// veya https://) giriniz.")]
-        [StringLength(500)]
+        [StringLength(500, ErrorMessage = "Kaynak bağlantısı en fazla 500 karakter olabilir.")]
         [Display(Name = "Kaynak Bağlantısı")]
         public string KaynakBaglantisi { get; set; } = string.Empty;
         public DateTime? SonKontrolTarihi { get; set; }
 
         [Display(Name = "Onay Durumu")]
-        [StringLength(20)]
+        [StringLength(20, ErrorMessage = "Onay durumu en fazla 20 karakter olabilir.")]
         public string OnayDurumu { get; set; } = OnayDurumlari.Onayli;
 
         [Display(Name = "Bölüm Şartı")]

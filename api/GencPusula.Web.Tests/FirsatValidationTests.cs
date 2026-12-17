@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
 using System.Linq;
 using System.Threading.Tasks;
@@ -8,6 +9,7 @@ using GencPusula.Web.Pages.Yonetim;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Primitives;
 
 namespace GencPusula.Web.Tests;
 
@@ -47,6 +49,45 @@ public class FirsatValidationTests
         };
 
         Assert.Empty(firsat.Validate(new ValidationContext(firsat)));
+    }
+
+    private static PageContext BosTarihBaglami()
+    {
+        var http = new DefaultHttpContext();
+        http.Request.ContentType = "application/x-www-form-urlencoded";
+        http.Request.Form = new FormCollection(new Dictionary<string, StringValues>
+        {
+            ["Firsat.SonBasvuruTarihi"] = string.Empty
+        });
+        return new PageContext { HttpContext = http };
+    }
+
+    [Fact]
+    public async Task FirsatEkle_BosTarih_ZorunlulukHatasiEkler()
+    {
+        using var db = BellekDb();
+        var sayfa = new FirsatEkleModel(db) { PageContext = BosTarihBaglami() };
+
+        var sonuc = await sayfa.OnPostAsync();
+
+        Assert.IsType<PageResult>(sonuc);
+        Assert.Contains(
+            sayfa.ModelState["Firsat.SonBasvuruTarihi"]!.Errors,
+            h => h.ErrorMessage == "Son başvuru tarihi zorunludur.");
+    }
+
+    [Fact]
+    public async Task FirsatDuzenle_BosTarih_ZorunlulukHatasiEkler()
+    {
+        using var db = BellekDb();
+        var sayfa = new FirsatDuzenleModel(db) { PageContext = BosTarihBaglami() };
+
+        var sonuc = await sayfa.OnPostAsync();
+
+        Assert.IsType<PageResult>(sonuc);
+        Assert.Contains(
+            sayfa.ModelState["Firsat.SonBasvuruTarihi"]!.Errors,
+            h => h.ErrorMessage == "Son başvuru tarihi zorunludur.");
     }
 
     [Fact]

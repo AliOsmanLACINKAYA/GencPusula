@@ -32,7 +32,6 @@ builder.Services.AddDefaultIdentity<IdentityUser>(options =>
         options.Password.RequireNonAlphanumeric = false;
     })
     .AddRoles<IdentityRole>()
-    .AddRoles<IdentityRole>()
     .AddEntityFrameworkStores<ApplicationDbContext>()
     .AddErrorDescriber<GencPusula.Web.Services.TurkceIdentityErrorDescriber>();
 builder.Services.ConfigureApplicationCookie(options =>
