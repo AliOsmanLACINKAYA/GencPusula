@@ -32,7 +32,24 @@ builder.Services.AddDefaultIdentity<IdentityUser>(options =>
         options.Password.RequireNonAlphanumeric = false;
     })
     .AddRoles<IdentityRole>()
-    .AddEntityFrameworkStores<ApplicationDbContext>();
+    .AddRoles<IdentityRole>()
+    .AddEntityFrameworkStores<ApplicationDbContext>()
+    .AddErrorDescriber<GencPusula.Web.Services.TurkceIdentityErrorDescriber>();
+builder.Services.ConfigureApplicationCookie(options =>
+{
+    options.AccessDeniedPath = "/ErisimReddedildi";
+    options.Events.OnRedirectToAccessDenied = context =>
+    {
+        if (context.Request.Path.StartsWithSegments("/api"))
+        {
+            context.Response.StatusCode = StatusCodes.Status403Forbidden;
+            return Task.CompletedTask;
+        }
+
+        context.Response.Redirect(options.AccessDeniedPath);
+        return Task.CompletedTask;
+    };
+});
 
 // --- JWT ---
 var jwtKey = builder.Configuration["Jwt:Key"];
@@ -94,7 +111,20 @@ builder.Services.AddSwaggerGen(options =>
         [new OpenApiSecuritySchemeReference("Bearer", document)] = []
     });
 });
-builder.Services.AddRazorPages();
+builder.Services.AddRazorPages()
+    .AddMvcOptions(options =>
+    {
+        var mesajlar = options.ModelBindingMessageProvider;
+        mesajlar.SetValueIsInvalidAccessor(deger => $"'{deger}' değeri geçersiz.");
+        mesajlar.SetValueMustNotBeNullAccessor(_ => "Bu alan boş bırakılamaz.");
+        mesajlar.SetAttemptedValueIsInvalidAccessor((deger, alan) => $"'{deger}' değeri '{alan}' alanı için geçerli değil.");
+        mesajlar.SetNonPropertyAttemptedValueIsInvalidAccessor(deger => $"'{deger}' değeri geçerli değil.");
+        mesajlar.SetUnknownValueIsInvalidAccessor(alan => $"'{alan}' alanı için girilen değer geçersiz.");
+        mesajlar.SetMissingBindRequiredValueAccessor(alan => $"'{alan}' alanı için değer girilmesi zorunludur.");
+        mesajlar.SetMissingKeyOrValueAccessor(() => "Bir değer girilmelidir.");
+        mesajlar.SetValueMustBeANumberAccessor(alan => $"'{alan}' alanı sayısal bir değer olmalıdır.");
+        mesajlar.SetNonPropertyValueMustBeANumberAccessor(() => "Bu alan sayısal bir değer olmalıdır.");
+    });
 builder.Services.AddScoped<GencPusula.Web.Services.ProfilKayitServisi>();
 builder.Services.AddHttpClient();
 builder.Services.AddScoped<GencPusula.Web.Services.KaynakImportServisi>();

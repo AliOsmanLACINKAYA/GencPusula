@@ -145,7 +145,13 @@ else
 
                     <div class="col-md-3">
                         <label asp-for="Profil.GenelNotOrtalamasi" class="form-label fw-semibold"></label>
-                        <input asp-for="Profil.GenelNotOrtalamasi" type="number" step="0.01" min="0" max="4" class="form-control" placeholder="Örn: 3.25" />
+                        <input asp-for="Profil.GenelNotOrtalamasi"
+                               type="number"
+                               step="0.01"
+                               class="form-control"
+                               placeholder="Örn: 3.25"
+                               data-val-number="Geçerli bir sayısal not ortalaması giriniz."
+                               data-msg-step="En fazla iki ondalık basamak giriniz." />
                         <span asp-validation-for="Profil.GenelNotOrtalamasi" class="text-danger small"></span>
                     </div>
                 </div>
