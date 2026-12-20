@@ -39,7 +39,7 @@ public class DevpostAdaptor : IKaynakAdaptor
             liste.Add(new Firsat
             {
                 Baslik = baslik,
-                Aciklama = KaynakYardimci.Kisalt($"{org} tarafından düzenlenen hackathon.{(temalar.Length > 0 ? " Temalar: " + temalar + "." : "")} Detay ve başvuru için kaynak baglantisini ziyaret edin."),
+                Aciklama = KaynakYardimci.Kisalt($"{org} tarafından düzenlenen hackathon.{(temalar.Length > 0 ? " Temalar: " + temalar + "." : "")} Detay ve başvuru için kaynak bağlantısını ziyaret edin."),
                 KaynakBaglantisi = url,
                 FirsatTuru = "Yarisma",
                 Sehir = string.IsNullOrWhiteSpace(sehir) ? "Online" : sehir,
