@@ -1,22 +1,23 @@
 import 'package:flutter/material.dart';
 
-import '../../core/app_state.dart';
-import '../../core/theme/colors.dart';
-import '../../core/widgets/button.dart';
-import '../../core/widgets/empty_state.dart';
-import '../../core/widgets/etiket_badge.dart';
-import '../../core/widgets/responsive.dart';
-import '../../core/widgets/text_field.dart';
-import '../../shared/models/firsat_ozeti.dart';
+import '../../cekirdek/durum/uygulama_durumu.dart';
+import '../../cekirdek/tema/renkler.dart';
+import '../../cekirdek/yardimcilar/tarih.dart';
+import '../../cekirdek/bilesenler/uygulama_butonu.dart';
+import '../../cekirdek/bilesenler/bos_durum.dart';
+import '../../cekirdek/bilesenler/etiket_rozeti.dart';
+import '../../cekirdek/bilesenler/duyarli_govde.dart';
+import '../../cekirdek/bilesenler/metin_alani.dart';
+import '../../paylasilan/modeller/firsat_ozeti.dart';
 
-class AdminScreen extends StatefulWidget {
-  const AdminScreen({super.key});
+class YonetimEkrani extends StatefulWidget {
+  const YonetimEkrani({super.key});
 
   @override
-  State<AdminScreen> createState() => _AdminScreenState();
+  State<YonetimEkrani> createState() => _AdminScreenState();
 }
 
-class _AdminScreenState extends State<AdminScreen> {
+class _AdminScreenState extends State<YonetimEkrani> {
   final _form = GlobalKey<FormState>();
   final _baslik = TextEditingController();
   final _aciklama = TextEditingController();
@@ -72,8 +73,8 @@ class _AdminScreenState extends State<AdminScreen> {
       _yuklemeHatasi = null;
     });
     try {
-      final firsatlar = await appState.firsatlariGetir();
-      final kategoriler = await appState.kategorileriGetir();
+      final firsatlar = await uygulamaDurumu.firsatlariGetir();
+      final kategoriler = await uygulamaDurumu.kategorileriGetir();
       if (!mounted) return;
       setState(() {
         _firsatlar = firsatlar;
@@ -104,9 +105,7 @@ class _AdminScreenState extends State<AdminScreen> {
     if (tarih != null) {
       setState(() {
         _sonTarih = tarih;
-        final gun = tarih.day.toString().padLeft(2, '0');
-        final ay = tarih.month.toString().padLeft(2, '0');
-        _tarih.text = '$gun.$ay.${tarih.year}';
+        _tarih.text = trTarih(tarih);
       });
     }
   }
@@ -139,9 +138,9 @@ class _AdminScreenState extends State<AdminScreen> {
     setState(() => _kaydediliyor = true);
     try {
       if (duzenleme) {
-        await appState.firsatGuncelle(_duzenlenenId!, govde);
+        await uygulamaDurumu.firsatGuncelle(_duzenlenenId!, govde);
       } else {
-        await appState.firsatEkle(govde);
+        await uygulamaDurumu.firsatEkle(govde);
       }
       if (!mounted) return;
 
@@ -214,7 +213,7 @@ class _AdminScreenState extends State<AdminScreen> {
     if (onay != true || !mounted) return;
 
     try {
-      await appState.firsatSil(firsat.id);
+      await uygulamaDurumu.firsatSil(firsat.id);
       if (!mounted) return;
       if (_duzenlenenId == firsat.id) setState(_formuTemizle);
       _mesaj('Fırsat silindi.');
@@ -228,7 +227,7 @@ class _AdminScreenState extends State<AdminScreen> {
   Future<void> _onayla(FirsatOzeti firsat, String durum) async {
     if (firsat.onayDurumu == durum) return;
     try {
-      await appState.firsatOnayla(firsat.id, durum);
+      await uygulamaDurumu.firsatOnayla(firsat.id, durum);
       if (!mounted) return;
       _mesaj('Onay durumu güncellendi.');
       await _yukle();
@@ -242,7 +241,7 @@ class _AdminScreenState extends State<AdminScreen> {
       deger == null || deger.trim().isEmpty ? 'Bu alan zorunludur.' : null;
 
   String _hata(Object hata) =>
-      hata is ApiHatasi ? hata.mesaj : 'Bir hata oluştu. Tekrar dene.';
+      hataMesaji(hata, 'Bir hata oluştu. Tekrar dene.');
 
   void _mesaj(String metin) {
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(metin)));
@@ -261,12 +260,12 @@ class _AdminScreenState extends State<AdminScreen> {
           ),
         ],
       ),
-      body: ResponsiveBody(
+      body: DuyarliGovde(
         maxWidth: 900,
         child: _yukleniyor
             ? const Center(child: CircularProgressIndicator())
             : _yuklemeHatasi != null
-            ? EmptyState(
+            ? BosDurum(
                 icon: Icons.cloud_off_rounded,
                 title: 'Fırsatlar yüklenemedi',
                 message: _yuklemeHatasi!,
@@ -309,21 +308,25 @@ class _AdminScreenState extends State<AdminScreen> {
         crossAxisAlignment: WrapCrossAlignment.center,
         children: [
           if (firsat.onayDurumu.isNotEmpty)
-            EtiketBadge(
+            EtiketRozeti(
               text: firsat.onayDurumu,
               color: firsat.onayDurumu == 'Onaylı'
-                  ? AppColors.success
-                  : AppColors.accent,
-            ),
-          if (firsat.guncellikEtiketi.isNotEmpty)
-            EtiketBadge(
-              text: firsat.guncellikEtiketi,
-              color: AppColors.primary,
+                  ? Renkler.success
+                  : Renkler.accent,
             ),
           Text(
             firsat.sonTarih,
-            style: const TextStyle(fontSize: 12, color: AppColors.muted),
+            style: const TextStyle(fontSize: 12, color: Renkler.muted),
           ),
+          if (firsat.sonKontrolTarihi != null)
+            Text(
+              'Son kontrol: ${firsat.sonKontrol}',
+              style: const TextStyle(
+                fontSize: 12,
+                color: Renkler.muted,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
         ],
       ),
       trailing: Row(
@@ -367,7 +370,7 @@ class _AdminScreenState extends State<AdminScreen> {
     int satir = 1,
   }) => Padding(
     padding: const EdgeInsets.only(bottom: 12),
-    child: AppTextField(
+    child: UygulamaMetinAlani(
       controller: kontrol,
       label: etiket,
       hint: ipucu,
@@ -397,7 +400,7 @@ class _AdminScreenState extends State<AdminScreen> {
           const SizedBox(height: 12),
           _alan(_baslik, 'Başlık', dogrulama: _zorunlu),
           _alan(_aciklama, 'Açıklama', satir: 3, dogrulama: _zorunlu),
-          _alan(_sehir, 'Şehir', dogrulama: _zorunlu),
+          _alan(_sehir, 'Şehir / Bölge', dogrulama: _zorunlu),
           TextFormField(
             controller: _tarih,
             readOnly: true,
@@ -432,17 +435,27 @@ class _AdminScreenState extends State<AdminScreen> {
               _alan(_dil, 'Dil seviyesi', ipucu: 'B1'),
             ],
           ),
-          AppButton(
-            label: _duzenlenenId == null ? 'Fırsat Ekle' : 'Güncelle',
-            icon: _duzenlenenId == null ? Icons.add : Icons.save_outlined,
-            isLoading: _kaydediliyor,
-            onPressed: _kaydet,
+          Row(
+            children: [
+              if (_duzenlenenId != null) ...[
+                Expanded(
+                  child: OutlinedButton(
+                    onPressed: () => setState(_formuTemizle),
+                    child: const Text('Vazgeç'),
+                  ),
+                ),
+                const SizedBox(width: 12),
+              ],
+              Expanded(
+                child: UygulamaButonu(
+                  label: _duzenlenenId == null ? 'Fırsat Ekle' : 'Güncelle',
+                  icon: _duzenlenenId == null ? Icons.add : Icons.save_outlined,
+                  isLoading: _kaydediliyor,
+                  onPressed: _kaydet,
+                ),
+              ),
+            ],
           ),
-          if (_duzenlenenId != null)
-            TextButton(
-              onPressed: () => setState(_formuTemizle),
-              child: const Text('Vazgeç'),
-            ),
         ],
       ),
     );

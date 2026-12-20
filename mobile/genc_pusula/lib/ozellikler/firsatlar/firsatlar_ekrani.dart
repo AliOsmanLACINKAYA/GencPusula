@@ -1,21 +1,21 @@
 import 'package:flutter/material.dart';
 
-import '../../core/app_state.dart';
-import '../../core/theme/colors.dart';
-import '../../core/widgets/button.dart';
-import '../../core/widgets/empty_state.dart';
-import '../../core/widgets/opportunity.dart';
-import '../../core/widgets/responsive.dart';
-import '../../shared/models/firsat_ozeti.dart';
+import '../../cekirdek/durum/uygulama_durumu.dart';
+import '../../cekirdek/tema/renkler.dart';
+import '../../cekirdek/bilesenler/uygulama_butonu.dart';
+import '../../cekirdek/bilesenler/bos_durum.dart';
+import '../../cekirdek/bilesenler/firsat_karti.dart';
+import '../../cekirdek/bilesenler/duyarli_govde.dart';
+import '../../paylasilan/modeller/firsat_ozeti.dart';
 
-class HomeScreen extends StatefulWidget {
-  const HomeScreen({super.key});
+class FirsatlarEkrani extends StatefulWidget {
+  const FirsatlarEkrani({super.key});
 
   @override
-  State<HomeScreen> createState() => _HomeScreenState();
+  State<FirsatlarEkrani> createState() => _HomeScreenState();
 }
 
-class _HomeScreenState extends State<HomeScreen> {
+class _HomeScreenState extends State<FirsatlarEkrani> {
   final _arama = TextEditingController();
 
   List<FirsatOzeti> _firsatlar = [];
@@ -31,14 +31,21 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   void initState() {
     super.initState();
+    uygulamaDurumu.addListener(_durumDinle);
     _sayfaYukle(yenile: true);
-    appState.kayitliFirsatlariTazele();
+    uygulamaDurumu.kayitliFirsatlariTazele();
+    uygulamaDurumu.profilTazele();
   }
 
   @override
   void dispose() {
+    uygulamaDurumu.removeListener(_durumDinle);
     _arama.dispose();
     super.dispose();
+  }
+
+  void _durumDinle() {
+    if (mounted) setState(() {});
   }
 
   Future<void> _sayfaYukle({required bool yenile}) async {
@@ -54,7 +61,7 @@ class _HomeScreenState extends State<HomeScreen> {
     final metin = _arama.text.trim();
 
     try {
-      final cevap = await appState.firsatlariAra(
+      final cevap = await uygulamaDurumu.firsatlariAra(
         kategori: _aramaTuru == _AramaTuru.kategori ? metin : null,
         sehir: _aramaTuru == _AramaTuru.sehir ? metin : null,
         arama: _aramaTuru == _AramaTuru.arama ? metin : null,
@@ -74,11 +81,12 @@ class _HomeScreenState extends State<HomeScreen> {
       });
     } catch (e) {
       if (!mounted || istekNo != _istekNo) return;
-      final mesaj = e is ApiHatasi
-          ? e.mesaj
-          : yenile
-          ? 'Fırsatlar yüklenemedi. Tekrar dene.'
-          : 'Daha fazla fırsat yüklenemedi.';
+      final mesaj = hataMesaji(
+        e,
+        yenile
+            ? 'Fırsatlar yüklenemedi. Tekrar dene.'
+            : 'Daha fazla fırsat yüklenemedi.',
+      );
       if (yenile && _firsatlar.isEmpty) {
         setState(() => _hata = mesaj);
       } else {
@@ -106,7 +114,7 @@ class _HomeScreenState extends State<HomeScreen> {
   String get _ipucu {
     return switch (_aramaTuru) {
       _AramaTuru.kategori => 'Kategori (örn. Burs)',
-      _AramaTuru.sehir => 'Şehir (örn. Ankara)',
+      _AramaTuru.sehir => 'Şehir / Bölge (örn. İstanbul)',
       _AramaTuru.arama => 'Başlık, açıklama veya şehir ara...',
     };
   }
@@ -128,7 +136,7 @@ class _HomeScreenState extends State<HomeScreen> {
     if (_hata != null && _firsatlar.isEmpty) {
       return Scaffold(
         body: SafeArea(
-          child: EmptyState(
+          child: BosDurum(
             icon: Icons.cloud_off_rounded,
             title: 'Fırsatlar yüklenemedi',
             message: _hata!,
@@ -141,7 +149,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
     return Scaffold(
       body: SafeArea(
-        child: ResponsiveBody(
+        child: DuyarliGovde(
           maxWidth: 1200,
           child: RefreshIndicator(
             onRefresh: () => _sayfaYukle(yenile: true),
@@ -154,7 +162,10 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Widget _icerik() {
     final textTheme = Theme.of(context).textTheme;
-    final ad = appState.email.split('@').first;
+    final profilAdi = (uygulamaDurumu.adSoyad ?? '').trim();
+    final eposta = uygulamaDurumu.email.trim();
+    final gorunenAd = profilAdi.isNotEmpty ? profilAdi : eposta;
+    final ilkHarf = gorunenAd.isEmpty ? 'GP' : gorunenAd[0].toUpperCase();
 
     return ListView(
       physics: const AlwaysScrollableScrollPhysics(),
@@ -164,8 +175,10 @@ class _HomeScreenState extends State<HomeScreen> {
           children: [
             Expanded(
               child: Text(
-                ad.isEmpty ? 'Merhaba 👋' : 'Merhaba, $ad 👋',
+                gorunenAd.isEmpty ? 'Merhaba 👋' : 'Merhaba, $gorunenAd 👋',
                 style: textTheme.headlineSmall,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
               ),
             ),
             IconButton(
@@ -175,9 +188,9 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
             CircleAvatar(
               radius: 20,
-              backgroundColor: AppColors.primary,
+              backgroundColor: Renkler.primary,
               child: Text(
-                ad.isEmpty ? 'GP' : ad[0].toUpperCase(),
+                ilkHarf,
                 style: const TextStyle(
                   color: Colors.white,
                   fontWeight: FontWeight.w700,
@@ -189,7 +202,7 @@ class _HomeScreenState extends State<HomeScreen> {
         const SizedBox(height: 8),
         Text(
           'Bugün hangi fırsatı yakalıyorsun?',
-          style: textTheme.bodyMedium?.copyWith(color: AppColors.muted),
+          style: textTheme.bodyMedium?.copyWith(color: Renkler.muted),
         ),
         const SizedBox(height: 16),
         TextField(
@@ -216,7 +229,10 @@ class _HomeScreenState extends State<HomeScreen> {
                   value: _AramaTuru.kategori,
                   child: Text('Kategori'),
                 ),
-                PopupMenuItem(value: _AramaTuru.sehir, child: Text('Şehir')),
+                PopupMenuItem(
+                  value: _AramaTuru.sehir,
+                  child: Text('Şehir / Bölge'),
+                ),
                 PopupMenuItem(value: _AramaTuru.arama, child: Text('Arama')),
               ],
             ),
@@ -236,7 +252,7 @@ class _HomeScreenState extends State<HomeScreen> {
             ],
             Text(
               '$_toplamKayit fırsat',
-              style: textTheme.bodySmall?.copyWith(color: AppColors.muted),
+              style: textTheme.bodySmall?.copyWith(color: Renkler.muted),
             ),
           ],
         ),
@@ -244,7 +260,7 @@ class _HomeScreenState extends State<HomeScreen> {
         if (_firsatlar.isEmpty)
           SizedBox(
             height: 320,
-            child: EmptyState(
+            child: BosDurum(
               icon: Icons.search_off_rounded,
               title: 'Sonuç bulunamadı',
               message: 'Arama türünü veya metni değiştirip tekrar dene.',
@@ -259,17 +275,16 @@ class _HomeScreenState extends State<HomeScreen> {
               physics: const NeverScrollableScrollPhysics(),
               itemCount: _firsatlar.length,
               gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: responsiveColumns(constraints.maxWidth),
+                crossAxisCount: duyarliKolonSayisi(constraints.maxWidth),
                 mainAxisSpacing: 12,
                 crossAxisSpacing: 12,
-                mainAxisExtent: 96,
+                mainAxisExtent: uygulamaDurumu.yoneticiMi ? 140 : 96,
               ),
-              itemBuilder: (context, i) =>
-                  OpportunityCard(firsat: _firsatlar[i]),
+              itemBuilder: (context, i) => FirsatKarti(firsat: _firsatlar[i]),
             ),
           ),
           if (_devamVarMi)
-            AppButton(
+            UygulamaButonu(
               label: 'Daha fazla yükle',
               isLoading: _yukleniyor,
               onPressed: () => _sayfaYukle(yenile: false),

@@ -1,20 +1,20 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../core/app_state.dart';
-import '../../core/utils/validators.dart';
-import '../../core/widgets/button.dart';
-import '../../core/widgets/scaffold.dart';
-import '../../core/widgets/text_field.dart';
+import '../../cekirdek/durum/uygulama_durumu.dart';
+import '../../cekirdek/yardimcilar/dogrulayicilar.dart';
+import '../../cekirdek/bilesenler/uygulama_butonu.dart';
+import '../../cekirdek/bilesenler/kimlik_iskeleti.dart';
+import '../../cekirdek/bilesenler/metin_alani.dart';
 
-class LoginScreen extends StatefulWidget {
-  const LoginScreen({super.key});
+class GirisEkrani extends StatefulWidget {
+  const GirisEkrani({super.key});
 
   @override
-  State<LoginScreen> createState() => _LoginScreenState();
+  State<GirisEkrani> createState() => _LoginScreenState();
 }
 
-class _LoginScreenState extends State<LoginScreen> {
+class _LoginScreenState extends State<GirisEkrani> {
   final _formKey = GlobalKey<FormState>();
   final _email = TextEditingController();
   final _parola = TextEditingController();
@@ -33,11 +33,9 @@ class _LoginScreenState extends State<LoginScreen> {
 
     setState(() => _yukleniyor = true);
     try {
-      await appState.girisYap(_email.text.trim(), _parola.text);
-    } on ApiHatasi catch (e) {
-      _hata(e.mesaj);
-    } catch (_) {
-      _hata('Giriş yapılamadı. Tekrar dene.');
+      await uygulamaDurumu.girisYap(_email.text.trim(), _parola.text);
+    } catch (e) {
+      _hata(hataMesaji(e, 'Giriş yapılamadı. Tekrar dene.'));
     } finally {
       if (mounted) setState(() => _yukleniyor = false);
     }
@@ -50,7 +48,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return AuthScaffold(
+    return KimlikIskeleti(
       title: 'Tekrar hoş geldin',
       subtitle: 'Fırsatları kaçırmamak için hesabına giriş yap.',
       child: Form(
@@ -58,24 +56,24 @@ class _LoginScreenState extends State<LoginScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            AppTextField(
+            UygulamaMetinAlani(
               controller: _email,
               label: 'E-posta',
               hint: 'ornek@universite.edu.tr',
               prefixIcon: Icons.mail_outline,
               keyboardType: TextInputType.emailAddress,
               textInputAction: TextInputAction.next,
-              validator: validateEmail,
+              validator: epostaDogrula,
             ),
             const SizedBox(height: 14),
-            AppTextField(
+            UygulamaMetinAlani(
               controller: _parola,
               label: 'Parola',
               prefixIcon: Icons.lock_outline,
               obscureText: _gizliParola,
               textInputAction: TextInputAction.done,
               onFieldSubmitted: (_) => _girisYap(),
-              validator: validatePassword,
+              validator: parolaDogrula,
               suffixIcon: IconButton(
                 onPressed: () {
                   setState(() => _gizliParola = !_gizliParola);
@@ -88,7 +86,7 @@ class _LoginScreenState extends State<LoginScreen> {
               ),
             ),
             const SizedBox(height: 20),
-            AppButton(
+            UygulamaButonu(
               label: 'Giriş yap',
               isLoading: _yukleniyor,
               onPressed: _girisYap,

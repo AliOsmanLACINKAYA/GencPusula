@@ -1,27 +1,27 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../core/app_state.dart';
-import '../../core/theme/colors.dart';
-import '../../core/widgets/empty_state.dart';
-import '../../core/widgets/etiket_badge.dart';
-import '../../core/widgets/kaydet_ikonu.dart';
-import '../../core/widgets/kayit_duzenleme.dart';
-import '../../core/widgets/responsive.dart';
-import '../../shared/models/firsat_ozeti.dart';
-import '../../shared/models/kayitli_firsat.dart';
-import '../../shared/models/uygunluk.dart';
+import '../../cekirdek/durum/uygulama_durumu.dart';
+import '../../cekirdek/tema/renkler.dart';
+import '../../cekirdek/bilesenler/bos_durum.dart';
+import '../../cekirdek/bilesenler/etiket_rozeti.dart';
+import '../../cekirdek/bilesenler/kaydet_ikonu.dart';
+import '../../cekirdek/bilesenler/basvuru_alani.dart';
+import '../../cekirdek/bilesenler/kisisel_not_penceresi.dart';
+import '../../cekirdek/bilesenler/duyarli_govde.dart';
+import '../../paylasilan/modeller/firsat_ozeti.dart';
+import '../../paylasilan/modeller/kayitli_firsat.dart';
 
-class FirsatDetayScreen extends StatefulWidget {
-  const FirsatDetayScreen({super.key, required this.id});
+class FirsatDetayEkrani extends StatefulWidget {
+  const FirsatDetayEkrani({super.key, required this.id});
 
   final int id;
 
   @override
-  State<FirsatDetayScreen> createState() => _FirsatDetayScreenState();
+  State<FirsatDetayEkrani> createState() => _FirsatDetayScreenState();
 }
 
-class _FirsatDetayScreenState extends State<FirsatDetayScreen> {
+class _FirsatDetayScreenState extends State<FirsatDetayEkrani> {
   late Future<FirsatOzeti> _firsat;
   KayitliFirsat? _kayit;
   bool _kayitYukleniyor = false;
@@ -30,16 +30,16 @@ class _FirsatDetayScreenState extends State<FirsatDetayScreen> {
   @override
   void initState() {
     super.initState();
-    _firsat = appState.firsatDetayGetir(widget.id);
+    _firsat = uygulamaDurumu.firsatDetayGetir(widget.id);
     _kayitYukle();
-    appState.addListener(_kayitDinle);
+    uygulamaDurumu.addListener(_kayitDinle);
   }
 
   @override
-  void didUpdateWidget(covariant FirsatDetayScreen oldWidget) {
+  void didUpdateWidget(covariant FirsatDetayEkrani oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.id != widget.id) {
-      _firsat = appState.firsatDetayGetir(widget.id);
+      _firsat = uygulamaDurumu.firsatDetayGetir(widget.id);
       _kayit = null;
       _kayitYukle();
     }
@@ -47,12 +47,12 @@ class _FirsatDetayScreenState extends State<FirsatDetayScreen> {
 
   @override
   void dispose() {
-    appState.removeListener(_kayitDinle);
+    uygulamaDurumu.removeListener(_kayitDinle);
     super.dispose();
   }
 
   void _kayitDinle() {
-    if (appState.kayitliMi(widget.id) != (_kayit != null)) {
+    if (uygulamaDurumu.kayitliMi(widget.id) != (_kayit != null)) {
       _kayitYukle();
     }
   }
@@ -61,7 +61,7 @@ class _FirsatDetayScreenState extends State<FirsatDetayScreen> {
     if (_kayitYukleniyor) return;
     _kayitYukleniyor = true;
     try {
-      final liste = await appState.kayitliFirsatlariGetir();
+      final liste = await uygulamaDurumu.kayitliFirsatlariGetir();
       if (!mounted) return;
       KayitliFirsat? bulunan;
       for (final kayit in liste) {
@@ -72,7 +72,6 @@ class _FirsatDetayScreenState extends State<FirsatDetayScreen> {
       }
       setState(() => _kayit = bulunan);
     } catch (_) {
-      // Kayıt durumu opsiyonel; bölüm gizli kalır.
     } finally {
       _kayitYukleniyor = false;
     }
@@ -83,7 +82,7 @@ class _FirsatDetayScreenState extends State<FirsatDetayScreen> {
     if (kayit == null || _guncelleniyor) return;
     _guncelleniyor = true;
     try {
-      final sonuc = await appState.kayitGuncelle(
+      final sonuc = await uygulamaDurumu.kayitGuncelle(
         kayit,
         basvuruDurumu: basvuruDurumu,
         kisiselNotlar: kisiselNotlar,
@@ -92,9 +91,11 @@ class _FirsatDetayScreenState extends State<FirsatDetayScreen> {
       setState(() => _kayit = sonuc);
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(e.toString())));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(hataMesaji(e, 'Kayıt güncellenemedi. Tekrar dene.')),
+        ),
+      );
     } finally {
       _guncelleniyor = false;
     }
@@ -110,7 +111,7 @@ class _FirsatDetayScreenState extends State<FirsatDetayScreen> {
 
   void _yenile() {
     setState(() {
-      _firsat = appState.firsatDetayGetir(widget.id);
+      _firsat = uygulamaDurumu.firsatDetayGetir(widget.id);
     });
   }
 
@@ -141,7 +142,7 @@ class _FirsatDetayScreenState extends State<FirsatDetayScreen> {
               ),
             ],
           ),
-          body: ResponsiveBody(maxWidth: 760, child: _govde(snapshot)),
+          body: DuyarliGovde(maxWidth: 760, child: _govde(snapshot)),
         );
       },
     );
@@ -153,10 +154,13 @@ class _FirsatDetayScreenState extends State<FirsatDetayScreen> {
     }
 
     if (snapshot.hasError) {
-      return EmptyState(
+      return BosDurum(
         icon: Icons.cloud_off_rounded,
         title: 'Fırsat yüklenemedi',
-        message: snapshot.error.toString(),
+        message: hataMesaji(
+          snapshot.error!,
+          'Fırsat yüklenemedi. Tekrar dene.',
+        ),
         actionLabel: 'Tekrar dene',
         onAction: _yenile,
       );
@@ -164,7 +168,7 @@ class _FirsatDetayScreenState extends State<FirsatDetayScreen> {
 
     final firsat = snapshot.data;
     if (firsat == null) {
-      return EmptyState(
+      return BosDurum(
         icon: Icons.search_off_rounded,
         title: 'Fırsat bulunamadı',
         message: 'Bu ilan kaldırılmış veya hiç var olmamış olabilir.',
@@ -179,18 +183,21 @@ class _FirsatDetayScreenState extends State<FirsatDetayScreen> {
   Widget _detay(FirsatOzeti firsat) {
     final textTheme = Theme.of(context).textTheme;
     final kayit = _kayit;
+    final sartlar = _sartlar(firsat);
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
       children: [
         Row(
           children: [
-            EtiketBadge(text: firsat.firsatTuru, color: AppColors.primary),
-            if (firsat.guncellikEtiketi.isNotEmpty) ...[
+            EtiketRozeti(text: firsat.firsatTuru, color: Renkler.primary),
+            if (firsat.onayDurumu.isNotEmpty) ...[
               const SizedBox(width: 6),
-              EtiketBadge(
-                text: firsat.guncellikEtiketi,
-                color: _guncellikRengi(firsat.guncellikEtiketi),
+              EtiketRozeti(
+                text: firsat.onayDurumu,
+                color: firsat.onayDurumu == 'Onaylı'
+                    ? Renkler.success
+                    : Renkler.accent,
               ),
             ],
             Expanded(
@@ -200,7 +207,7 @@ class _FirsatDetayScreenState extends State<FirsatDetayScreen> {
                   const Icon(
                     Icons.place_outlined,
                     size: 16,
-                    color: AppColors.muted,
+                    color: Renkler.muted,
                   ),
                   const SizedBox(width: 4),
                   Flexible(
@@ -209,7 +216,7 @@ class _FirsatDetayScreenState extends State<FirsatDetayScreen> {
                       overflow: TextOverflow.ellipsis,
                       textAlign: TextAlign.right,
                       style: textTheme.bodyMedium?.copyWith(
-                        color: AppColors.muted,
+                        color: Renkler.muted,
                       ),
                     ),
                   ),
@@ -227,15 +234,47 @@ class _FirsatDetayScreenState extends State<FirsatDetayScreen> {
                 _bilgiSatiri('Son başvuru', firsat.sonTarih, textTheme),
                 if (firsat.sonKontrolTarihi != null) ...[
                   const Divider(height: 20),
-                  _bilgiSatiri('Son kontrol', firsat.sonKontrol, textTheme),
+                  _bilgiSatiri(
+                    'Son kontrol',
+                    firsat.sonKontrol,
+                    textTheme,
+                    kalin: true,
+                  ),
                 ],
               ],
             ),
           ),
         ),
-        if (!firsat.uygunluk.bosMu) ...[
+        if (sartlar.isNotEmpty) ...[
           const SizedBox(height: 20),
-          _uygunlukKarti(firsat.uygunluk),
+          Text('Başvuru Şartları', style: textTheme.titleMedium),
+          const SizedBox(height: 8),
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Wrap(
+                spacing: 16,
+                runSpacing: 10,
+                children: [
+                  for (final (ikon, deger, renk) in sartlar)
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(ikon, size: 16, color: renk ?? Renkler.muted),
+                        const SizedBox(width: 6),
+                        Text(
+                          deger,
+                          style: textTheme.bodyMedium?.copyWith(
+                            color: renk,
+                            fontWeight: renk != null ? FontWeight.w700 : null,
+                          ),
+                        ),
+                      ],
+                    ),
+                ],
+              ),
+            ),
+          ),
         ],
         const SizedBox(height: 20),
         Text('Açıklama', style: textTheme.titleMedium),
@@ -251,7 +290,7 @@ class _FirsatDetayScreenState extends State<FirsatDetayScreen> {
           firsat.kaynakBaglantisi.isEmpty
               ? 'Kaynak bağlantısı belirtilmemiş.'
               : firsat.kaynakBaglantisi,
-          style: textTheme.bodyMedium?.copyWith(color: AppColors.primary),
+          style: textTheme.bodyMedium?.copyWith(color: Renkler.primary),
         ),
         if (kayit != null) ...[
           const SizedBox(height: 20),
@@ -267,68 +306,58 @@ class _FirsatDetayScreenState extends State<FirsatDetayScreen> {
     );
   }
 
-  Widget _uygunlukKarti(Uygunluk uygunluk) {
-    final (etiket, renk) = switch (uygunluk.durum) {
-      'Uygun' => ('Uygun', AppColors.success),
-      'SartKarsilanmiyor' => ('Şart Karşılanmıyor', AppColors.error),
-      _ => ('Bilgi Eksik', AppColors.accent),
-    };
-    final textTheme = Theme.of(context).textTheme;
-    final uyarilar = [...uygunluk.profilUyarilari, ...uygunluk.ilanUyarilari];
+  List<(IconData, String, Color?)> _sartlar(FirsatOzeti firsat) {
+    final karsilananlar = firsat.uygunluk.karsilananlar.toSet();
+    final karsilanmayanlar = firsat.uygunluk.karsilanmayanlar.toSet();
 
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                EtiketBadge(text: etiket, color: renk),
-                const SizedBox(width: 8),
-                Text('Uygunluk', style: textTheme.titleSmall),
-              ],
-            ),
-            if (uygunluk.neden.isNotEmpty) ...[
-              const SizedBox(height: 8),
-              Text(uygunluk.neden, style: textTheme.bodyMedium),
-            ],
-            for (final uyari in uyarilar)
-              Padding(
-                padding: const EdgeInsets.only(top: 4),
-                child: Text(
-                  '• $uyari',
-                  style: textTheme.bodySmall?.copyWith(
-                    color: AppColors.muted,
-                  ),
-                ),
-              ),
-          ],
+    Color? renk(String anahtar) => karsilanmayanlar.contains(anahtar)
+        ? Renkler.error
+        : karsilananlar.contains(anahtar)
+        ? Renkler.success
+        : null;
+
+    return [
+      if ((firsat.gerekliBolum ?? '').trim().isNotEmpty)
+        (Icons.school_outlined, firsat.gerekliBolum!.trim(), renk('bolum')),
+      if ((firsat.gerekliSinif ?? '').trim().isNotEmpty)
+        (Icons.menu_book_outlined, firsat.gerekliSinif!.trim(), renk('sinif')),
+      if (firsat.minNotOrtalamasi != null)
+        (
+          Icons.grade_outlined,
+          firsat.minNotOrtalamasi!.toStringAsFixed(2),
+          renk('not'),
         ),
-      ),
-    );
+      if ((firsat.gerekliDilSeviyesi ?? '').trim().isNotEmpty)
+        (Icons.translate, firsat.gerekliDilSeviyesi!.trim(), renk('dil')),
+    ];
   }
 
-  Widget _bilgiSatiri(String etiket, String deger, TextTheme textTheme) {
+  Widget _bilgiSatiri(
+    String etiket,
+    String deger,
+    TextTheme textTheme, {
+    bool kalin = false,
+  }) {
+    final agirlik = kalin ? FontWeight.w700 : null;
     return Row(
       children: [
         Expanded(
           child: Text(
             etiket,
-            style: textTheme.bodyMedium?.copyWith(color: AppColors.muted),
+            style: textTheme.bodyMedium?.copyWith(
+              color: kalin ? Renkler.primary : Renkler.muted,
+              fontWeight: agirlik,
+            ),
           ),
         ),
-        Text(deger, style: textTheme.bodyMedium),
+        Text(
+          deger,
+          style: textTheme.bodyMedium?.copyWith(
+            color: kalin ? Renkler.primary : null,
+            fontWeight: agirlik,
+          ),
+        ),
       ],
     );
-  }
-
-  Color _guncellikRengi(String etiket) {
-    return switch (etiket) {
-      'Güncel' => AppColors.success,
-      'Kontrol Edilmeli' => AppColors.accent,
-      'Eski' => AppColors.error,
-      _ => AppColors.muted,
-    };
   }
 }

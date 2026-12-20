@@ -1,20 +1,20 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../core/app_state.dart';
-import '../../core/utils/validators.dart';
-import '../../core/widgets/button.dart';
-import '../../core/widgets/scaffold.dart';
-import '../../core/widgets/text_field.dart';
+import '../../cekirdek/durum/uygulama_durumu.dart';
+import '../../cekirdek/yardimcilar/dogrulayicilar.dart';
+import '../../cekirdek/bilesenler/uygulama_butonu.dart';
+import '../../cekirdek/bilesenler/kimlik_iskeleti.dart';
+import '../../cekirdek/bilesenler/metin_alani.dart';
 
-class RegisterScreen extends StatefulWidget {
-  const RegisterScreen({super.key});
+class KayitEkrani extends StatefulWidget {
+  const KayitEkrani({super.key});
 
   @override
-  State<RegisterScreen> createState() => _RegisterScreenState();
+  State<KayitEkrani> createState() => _RegisterScreenState();
 }
 
-class _RegisterScreenState extends State<RegisterScreen> {
+class _RegisterScreenState extends State<KayitEkrani> {
   final _formKey = GlobalKey<FormState>();
   final _email = TextEditingController();
   final _parola = TextEditingController();
@@ -35,11 +35,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
     setState(() => _yukleniyor = true);
     try {
-      await appState.kayitOl(_email.text.trim(), _parola.text);
-    } on ApiHatasi catch (e) {
-      _hata(e.mesaj);
-    } catch (_) {
-      _hata('Kayıt yapılamadı. Tekrar dene.');
+      await uygulamaDurumu.kayitOl(_email.text.trim(), _parola.text);
+    } catch (e) {
+      _hata(hataMesaji(e, 'Kayıt yapılamadı. Tekrar dene.'));
     } finally {
       if (mounted) setState(() => _yukleniyor = false);
     }
@@ -52,7 +50,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return AuthScaffold(
+    return KimlikIskeleti(
       showBack: true,
       title: 'Aramıza katıl',
       subtitle: 'Sana uygun fırsatları tek yerden takip et.',
@@ -61,23 +59,23 @@ class _RegisterScreenState extends State<RegisterScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            AppTextField(
+            UygulamaMetinAlani(
               controller: _email,
               label: 'E-posta',
               hint: 'ornek@universite.edu.tr',
               prefixIcon: Icons.mail_outline,
               keyboardType: TextInputType.emailAddress,
               textInputAction: TextInputAction.next,
-              validator: validateEmail,
+              validator: epostaDogrula,
             ),
             const SizedBox(height: 14),
-            AppTextField(
+            UygulamaMetinAlani(
               controller: _parola,
               label: 'Parola',
               prefixIcon: Icons.lock_outline,
               obscureText: _gizliParola,
               textInputAction: TextInputAction.next,
-              validator: validatePassword,
+              validator: parolaDogrula,
               suffixIcon: IconButton(
                 onPressed: () {
                   setState(() => _gizliParola = !_gizliParola);
@@ -90,7 +88,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
               ),
             ),
             const SizedBox(height: 14),
-            AppTextField(
+            UygulamaMetinAlani(
               controller: _parolaTekrar,
               label: 'Parola tekrar',
               prefixIcon: Icons.lock_reset_outlined,
@@ -116,7 +114,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
               ),
             ),
             const SizedBox(height: 20),
-            AppButton(
+            UygulamaButonu(
               label: 'Kayıt ol',
               isLoading: _yukleniyor,
               onPressed: _kayitOl,

@@ -1,12 +1,16 @@
-import 'package:flutter/material.dart';
+import 'dart:typed_data';
 
-import '../../core/app_state.dart';
-import '../../core/theme/colors.dart';
-import '../../core/widgets/empty_state.dart';
-import '../../core/widgets/kategori_avatar.dart';
-import '../../core/widgets/responsive.dart';
-import '../../core/widgets/text_field.dart';
-import '../../shared/models/profil.dart';
+import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
+
+import '../../cekirdek/durum/uygulama_durumu.dart';
+import '../../cekirdek/tema/renkler.dart';
+import '../../cekirdek/bilesenler/bos_durum.dart';
+import '../../cekirdek/bilesenler/kategori_ikonu.dart';
+import '../../cekirdek/bilesenler/duyarli_govde.dart';
+import '../../cekirdek/bilesenler/metin_alani.dart';
+import '../../cekirdek/yapilandirma/api_yapilandirmasi.dart';
+import '../../paylasilan/modeller/profil.dart';
 
 const _siniflar = [
   'Hazırlık',
@@ -48,15 +52,16 @@ String _kisaDil(String seviye) {
   return seviye.split(' ').first;
 }
 
-class ProfileScreen extends StatefulWidget {
-  const ProfileScreen({super.key});
+class ProfilEkrani extends StatefulWidget {
+  const ProfilEkrani({super.key});
 
   @override
-  State<ProfileScreen> createState() => _ProfileScreenState();
+  State<ProfilEkrani> createState() => _ProfileScreenState();
 }
 
-class _ProfileScreenState extends State<ProfileScreen> {
-  final _adSoyad = TextEditingController();
+class _ProfileScreenState extends State<ProfilEkrani> {
+  final _ad = TextEditingController();
+  final _soyad = TextEditingController();
   final _bolum = TextEditingController();
   final _ilgiAlanlari = TextEditingController();
   final _sehir = TextEditingController();
@@ -69,6 +74,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
   String? _sinif;
   String? _dil;
   Set<String> _tercihEdilenTurler = {};
+  XFile? _seciliFoto;
+  Uint8List? _fotoOnizleme;
 
   @override
   void initState() {
@@ -79,7 +86,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
   @override
   void dispose() {
     for (final controller in [
-      _adSoyad,
+      _ad,
+      _soyad,
       _bolum,
       _ilgiAlanlari,
       _sehir,
@@ -99,7 +107,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     }
 
     try {
-      final profil = await appState.profilGetir();
+      final profil = await uygulamaDurumu.profilGetir();
       if (!mounted) return;
       setState(() {
         _profil = profil;
@@ -108,7 +116,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     } catch (e) {
       if (!mounted) return;
       setState(() {
-        _hata = e is ApiHatasi ? e.mesaj : 'Profil yüklenemedi. Tekrar dene.';
+        _hata = hataMesaji(e, 'Profil yüklenemedi. Tekrar dene.');
       });
     } finally {
       if (mounted) setState(() => _yukleniyor = false);
@@ -116,7 +124,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   void _formuDoldur(Profil profil) {
-    _adSoyad.text = profil.adSoyad;
+    _ad.text = profil.ad;
+    _soyad.text = profil.soyad;
     _bolum.text = profil.bolum;
     _ilgiAlanlari.text = profil.ilgiAlanlari;
     _tercihEdilenTurler = profil.tercihEdilenTurler
@@ -166,7 +175,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         in _tercihEdilenTurSecenekleri)
                       CheckboxListTile(
                         value: secim.contains(apiDegeri),
-                        secondary: KategoriAvatar(kategori: apiDegeri),
+                        secondary: KategoriIkonu(kategori: apiDegeri),
                         title: Text(gorunenAd),
                         onChanged: (secili) {
                           setSheetState(() {
@@ -202,6 +211,33 @@ class _ProfileScreenState extends State<ProfileScreen> {
     }
   }
 
+  void _mesaj(String metin) {
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(metin)));
+  }
+
+  Future<void> _fotoSec() async {
+    try {
+      final secilen = await ImagePicker().pickImage(
+        source: ImageSource.gallery,
+        maxWidth: 1600,
+        imageQuality: 85,
+      );
+      if (secilen == null) return;
+      final bytes = await secilen.readAsBytes();
+      if (!mounted) return;
+      if (bytes.length > 2 * 1024 * 1024) {
+        _mesaj('Profil fotoğrafı en fazla 2 MB olabilir.');
+        return;
+      }
+      setState(() {
+        _seciliFoto = secilen;
+        _fotoOnizleme = bytes;
+      });
+    } catch (_) {
+      if (mounted) _mesaj('Fotoğraf seçilemedi.');
+    }
+  }
+
   Future<void> _kaydet() async {
     final notMetni = _notOrtalamasi.text.trim();
     double? notDegeri;
@@ -220,7 +256,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
     setState(() => _kaydediliyor = true);
     try {
       final profil = Profil(
-        adSoyad: _adSoyad.text.trim(),
+        ad: _ad.text.trim(),
+        soyad: _soyad.text.trim(),
         bolum: _bolum.text.trim(),
         sinif: _sinif ?? '',
         ilgiAlanlari: _ilgiAlanlari.text.trim(),
@@ -233,23 +270,30 @@ class _ProfileScreenState extends State<ProfileScreen> {
         yabanciDilSeviyesi: _dil,
       );
 
-      final kaydedilen = await appState.profilKaydet(profil);
+      var kaydedilen = await uygulamaDurumu.profilKaydet(profil);
+      String? fotoHatasi;
+      if (_seciliFoto != null) {
+        try {
+          kaydedilen = await uygulamaDurumu.profilFotografiYukle(
+            _seciliFoto!.path,
+          );
+        } catch (e) {
+          fotoHatasi = hataMesaji(e, 'Profil fotoğrafı yüklenemedi.');
+        }
+      }
       if (!mounted) return;
       setState(() {
         _profil = kaydedilen;
         _formuDoldur(kaydedilen);
+        if (fotoHatasi == null) {
+          _seciliFoto = null;
+          _fotoOnizleme = null;
+        }
       });
-      ScaffoldMessenger.of(context)
-          .showSnackBar(const SnackBar(content: Text('Profil kaydedildi.')));
+      _mesaj(fotoHatasi ?? 'Profil kaydedildi.');
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            e is ApiHatasi ? e.mesaj : 'Profil kaydedilemedi. Tekrar dene.',
-          ),
-        ),
-      );
+      _mesaj(hataMesaji(e, 'Profil kaydedilemedi. Tekrar dene.'));
     } finally {
       if (mounted) setState(() => _kaydediliyor = false);
     }
@@ -282,12 +326,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
             icon: const Icon(Icons.logout),
             tooltip: 'Çıkış yap',
             onPressed: () async {
-              await appState.cikisYap();
+              await uygulamaDurumu.cikisYap();
             },
           ),
         ],
       ),
-      body: ResponsiveBody(maxWidth: 720, child: _govde()),
+      body: DuyarliGovde(maxWidth: 720, child: _govde()),
     );
   }
 
@@ -297,7 +341,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     }
 
     if (_hata != null) {
-      return EmptyState(
+      return BosDurum(
         icon: Icons.cloud_off_rounded,
         title: 'Profil yüklenemedi',
         message: _hata!,
@@ -330,7 +374,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
             icon: Icons.warning_amber_rounded,
             title: 'Profilinde eksik bilgiler var',
             message: 'Aşağıdaki zorunlu alanları tamamlaman gerekiyor:',
-            color: AppColors.accent,
+            color: Renkler.accent,
             maddeler: profil.eksikAlanlar,
           ),
           const SizedBox(height: 16),
@@ -342,15 +386,56 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   Widget _baslik() {
     final textTheme = Theme.of(context).textTheme;
-    final rol = appState.yoneticiMi ? 'Yönetici' : 'Kullanıcı';
+    final rol = uygulamaDurumu.yoneticiMi ? 'Yönetici' : 'Kullanıcı';
+    final fotoYolu = _profil?.profilFotografiYolu;
+    final fotoUrl = fotoYolu == null || fotoYolu.isEmpty
+        ? null
+        : '${ApiYapilandirmasi.apiBaseUrl}$fotoYolu';
+    final adSoyad = (uygulamaDurumu.adSoyad ?? '').trim();
+
+    ImageProvider? resim;
+    if (_fotoOnizleme != null) {
+      resim = MemoryImage(_fotoOnizleme!);
+    } else if (fotoUrl != null) {
+      resim = NetworkImage(fotoUrl);
+    }
 
     return Row(
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
-        const CircleAvatar(
-          radius: 44,
-          backgroundColor: AppColors.primary,
-          child: Icon(Icons.person, color: Colors.white, size: 44),
+        Semantics(
+          button: true,
+          label: 'Profil fotoğrafını değiştir',
+          child: GestureDetector(
+            onTap: _fotoSec,
+            child: Stack(
+              clipBehavior: Clip.none,
+              children: [
+                CircleAvatar(
+                  radius: 44,
+                  backgroundColor: Renkler.primary,
+                  backgroundImage: resim,
+                  onBackgroundImageError: resim == null ? null : (_, _) {},
+                  child: resim == null
+                      ? const Icon(Icons.person, color: Colors.white, size: 44)
+                      : null,
+                ),
+                const Positioned(
+                  right: -2,
+                  bottom: -2,
+                  child: CircleAvatar(
+                    radius: 15,
+                    backgroundColor: Renkler.primary,
+                    child: Icon(
+                      Icons.camera_alt_outlined,
+                      size: 16,
+                      color: Colors.white,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
         ),
         const SizedBox(width: 16),
         Expanded(
@@ -358,15 +443,22 @@ class _ProfileScreenState extends State<ProfileScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                appState.email,
+                adSoyad.isNotEmpty ? adSoyad : uygulamaDurumu.email,
                 style: textTheme.titleMedium,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+              ),
+              const SizedBox(height: 4),
+              Text(
+                uygulamaDurumu.email,
+                style: textTheme.bodySmall?.copyWith(color: Renkler.muted),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
               ),
               const SizedBox(height: 4),
               Text(
                 rol,
-                style: textTheme.bodyMedium?.copyWith(color: AppColors.muted),
+                style: textTheme.bodyMedium?.copyWith(color: Renkler.muted),
               ),
             ],
           ),
@@ -379,7 +471,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     required IconData icon,
     required String title,
     required String message,
-    Color color = AppColors.primary,
+    Color color = Renkler.primary,
     List<String>? maddeler,
   }) {
     final textTheme = Theme.of(context).textTheme;
@@ -406,9 +498,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   const SizedBox(height: 4),
                   Text(
                     message,
-                    style: textTheme.bodySmall?.copyWith(
-                      color: AppColors.muted,
-                    ),
+                    style: textTheme.bodySmall?.copyWith(color: Renkler.muted),
                   ),
                   if (maddeler != null) ...[
                     const SizedBox(height: 6),
@@ -416,7 +506,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       Text(
                         '• $madde',
                         style: textTheme.bodySmall?.copyWith(
-                          color: AppColors.muted,
+                          color: Renkler.muted,
                         ),
                       ),
                   ],
@@ -433,14 +523,21 @@ class _ProfileScreenState extends State<ProfileScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        AppTextField(
-          controller: _adSoyad,
-          label: 'Ad Soyad *',
+        UygulamaMetinAlani(
+          controller: _ad,
+          label: 'Ad *',
           prefixIcon: Icons.person_outline,
           textInputAction: TextInputAction.next,
         ),
         const SizedBox(height: 14),
-        AppTextField(
+        UygulamaMetinAlani(
+          controller: _soyad,
+          label: 'Soyad *',
+          prefixIcon: Icons.person_outline,
+          textInputAction: TextInputAction.next,
+        ),
+        const SizedBox(height: 14),
+        UygulamaMetinAlani(
           controller: _bolum,
           label: 'Bölüm *',
           prefixIcon: Icons.school_outlined,
@@ -471,7 +568,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Expanded(
-              child: AppTextField(
+              child: UygulamaMetinAlani(
                 controller: _notOrtalamasi,
                 label: 'Not Ortalaması',
                 hint: '0 - 4',
@@ -504,10 +601,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
           ],
         ),
         const SizedBox(height: 14),
-        AppTextField(
+        UygulamaMetinAlani(
           controller: _sehir,
-          label: 'Şehir',
-          hint: 'örn. Ankara, İstanbul, Online',
+          label: 'Şehir / Bölge',
+          hint: 'örn. İstanbul, Ankara, Online',
           prefixIcon: Icons.place_outlined,
           textInputAction: TextInputAction.next,
         ),
@@ -531,14 +628,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         if (_tercihEdilenTurler.contains(apiDegeri))
                           Tooltip(
                             message: gorunenAd,
-                            child: KategoriAvatar(kategori: apiDegeri),
+                            child: KategoriIkonu(kategori: apiDegeri),
                           ),
                     ],
                   ),
           ),
         ),
         const SizedBox(height: 14),
-        AppTextField(
+        UygulamaMetinAlani(
           controller: _ilgiAlanlari,
           label: 'İlgi Alanları',
           hint: 'örn. Web Geliştirme, Yapay Zeka, Veri Bilimi...',
