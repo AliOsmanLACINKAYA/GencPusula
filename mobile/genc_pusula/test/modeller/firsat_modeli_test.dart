@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:genc_pusula/shared/models/firsat_ozeti.dart';
+import 'package:genc_pusula/paylasilan/modeller/firsat_ozeti.dart';
 
 void main() {
   test('fırsat JSON alanları doğru okunur', () {
@@ -11,7 +11,6 @@ void main() {
       'sehir': 'İstanbul',
       'sonBasvuruTarihi': '2026-12-15T00:00:00',
       'sonKontrolTarihi': '2026-11-05T00:00:00',
-      'guncellikEtiketi': 'Güncel',
       'kaynakBaglantisi': 'https://ornek.com',
       'gerekliBolum': 'Bilgisayar Mühendisliği',
       'gerekliSinif': '3. Sınıf',
@@ -22,7 +21,6 @@ void main() {
     expect(firsat.id, 2);
     expect(firsat.baslik, 'Staj');
     expect(firsat.aciklama, 'Örnek staj açıklaması');
-    expect(firsat.guncellikEtiketi, 'Güncel');
     expect(firsat.sonTarih, '15.12.2026');
     expect(firsat.sonKontrol, '05.11.2026');
     expect(firsat.gerekliBolum, 'Bilgisayar Mühendisliği');
@@ -39,5 +37,22 @@ void main() {
     });
 
     expect(firsat.sonKontrol, 'Belirtilmedi');
+  });
+
+  test('sayfalama JSON alanları doğru okunur', () {
+    final sayfa = FirsatSayfasi.fromJson({
+      'toplamKayit': 16,
+      'sayfa': 1,
+      'toplamSayfa': 2,
+      'kayitlar': [
+        {'id': 2, 'baslik': 'Staj', 'sonBasvuruTarihi': '2026-12-15T00:00:00'},
+      ],
+    });
+
+    expect(sayfa.toplamKayit, 16);
+    expect(sayfa.sayfa, 1);
+    expect(sayfa.toplamSayfa, 2);
+    expect(sayfa.devamVarMi, isTrue);
+    expect(sayfa.kayitlar.single.baslik, 'Staj');
   });
 }

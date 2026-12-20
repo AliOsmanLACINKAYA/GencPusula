@@ -1,14 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:genc_pusula/core/app_state.dart';
-import 'package:genc_pusula/features/admin/admin_screen.dart';
+import 'package:genc_pusula/cekirdek/durum/uygulama_durumu.dart';
+import 'package:genc_pusula/ozellikler/yonetim/yonetim_ekrani.dart';
 
-import 'test_helpers.dart';
+import '../yardimcilar/test_yardimcilari.dart';
 
 void main() {
   setUp(() => FlutterSecureStorage.setMockInitialValues({}));
-  tearDown(() => appState = AppState());
+  tearDown(() => uygulamaDurumu = UygulamaDurumu());
 
   testWidgets('yonetim ekrani yukleme hatasinda tekrar dene gosterir', (
     tester,
@@ -25,13 +25,13 @@ void main() {
       }
       return jsonYanit({}, 404);
     });
-    appState = testAppState(api);
+    uygulamaDurumu = testUygulamaDurumu(api);
     tester.view.physicalSize = const Size(320, 568);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
 
-    await tester.pumpWidget(const MaterialApp(home: AdminScreen()));
+    await tester.pumpWidget(const MaterialApp(home: YonetimEkrani()));
     await tester.pumpAndSettle();
 
     expect(find.text('Fırsatlar yüklenemedi'), findsOneWidget);

@@ -2,7 +2,7 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
-import 'package:genc_pusula/core/app_state.dart';
+import 'package:genc_pusula/cekirdek/durum/uygulama_durumu.dart';
 
 class SahteApi implements HttpClientAdapter {
   SahteApi(this.yanitla);
@@ -32,10 +32,10 @@ ResponseBody jsonYanit(Object? govde, int durum) => ResponseBody.fromString(
   },
 );
 
-AppState testAppState(SahteApi api) {
+UygulamaDurumu testUygulamaDurumu(SahteApi api) {
   final dio = Dio(BaseOptions(baseUrl: 'http://test'));
   dio.httpClientAdapter = api;
-  return AppState(dio: dio);
+  return UygulamaDurumu(dio: dio);
 }
 
 Map<String, dynamic> firsatJson({
@@ -49,7 +49,6 @@ Map<String, dynamic> firsatJson({
   'firsatTuru': 'Burs',
   'sehir': sehir,
   'sonBasvuruTarihi': '2026-12-15T00:00:00',
-  'guncellikEtiketi': 'Güncel',
   'kaynakBaglantisi': 'https://ornek.com',
 };
 

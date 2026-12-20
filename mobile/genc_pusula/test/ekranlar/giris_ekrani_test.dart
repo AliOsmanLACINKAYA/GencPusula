@@ -1,20 +1,22 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:genc_pusula/core/app_state.dart';
-import 'package:genc_pusula/features/auth/login_screen.dart';
+import 'package:genc_pusula/cekirdek/durum/uygulama_durumu.dart';
+import 'package:genc_pusula/ozellikler/kimlik/giris_ekrani.dart';
 
-import 'test_helpers.dart';
+import '../yardimcilar/test_yardimcilari.dart';
 
 void main() {
   setUp(() => FlutterSecureStorage.setMockInitialValues({}));
-  tearDown(() => appState = AppState());
+  tearDown(() => uygulamaDurumu = UygulamaDurumu());
 
   testWidgets('bos ve gecersiz girislerde dogrulama mesajlari gorunur', (
     tester,
   ) async {
-    appState = testAppState(SahteApi((_) async => jsonYanit({}, 200)));
-    await tester.pumpWidget(const MaterialApp(home: LoginScreen()));
+    uygulamaDurumu = testUygulamaDurumu(
+      SahteApi((_) async => jsonYanit({}, 200)),
+    );
+    await tester.pumpWidget(const MaterialApp(home: GirisEkrani()));
 
     await tester.tap(find.widgetWithText(FilledButton, 'Giriş yap'));
     await tester.pump();
@@ -42,15 +44,15 @@ void main() {
       }
       return jsonYanit({}, 404);
     });
-    appState = testAppState(api);
+    uygulamaDurumu = testUygulamaDurumu(api);
 
-    await tester.pumpWidget(const MaterialApp(home: LoginScreen()));
+    await tester.pumpWidget(const MaterialApp(home: GirisEkrani()));
     await tester.enterText(find.byType(TextFormField).at(0), 'ayse@uni.edu.tr');
     await tester.enterText(find.byType(TextFormField).at(1), '123456');
     await tester.tap(find.widgetWithText(FilledButton, 'Giriş yap'));
     await tester.pumpAndSettle();
 
-    expect(appState.girisYapildi, isTrue);
-    expect(appState.email, 'ayse@uni.edu.tr');
+    expect(uygulamaDurumu.girisYapildi, isTrue);
+    expect(uygulamaDurumu.email, 'ayse@uni.edu.tr');
   });
 }

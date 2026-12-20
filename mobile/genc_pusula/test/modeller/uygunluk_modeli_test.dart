@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:genc_pusula/shared/models/firsat_ozeti.dart';
-import 'package:genc_pusula/shared/models/uygunluk.dart';
+import 'package:genc_pusula/paylasilan/modeller/firsat_ozeti.dart';
+import 'package:genc_pusula/paylasilan/modeller/uygunluk.dart';
 
 void main() {
   test('uygunluk JSON alanları doğru okunur', () {
@@ -9,12 +9,16 @@ void main() {
       'neden': 'Profilinde bölüm bilgisi eksik.',
       'profilUyarilari': ['Profilinde bölüm bilgisi eksik.'],
       'ilanUyarilari': ['İlanda dil şartı belirtilmemiş.'],
+      'karsilananlar': ['sinif'],
+      'karsilanmayanlar': ['bolum'],
     });
 
     expect(uygunluk.durum, 'BilgiEksik');
     expect(uygunluk.neden, contains('bölüm'));
     expect(uygunluk.profilUyarilari.single, contains('bölüm'));
     expect(uygunluk.ilanUyarilari.single, contains('dil'));
+    expect(uygunluk.karsilananlar.single, 'sinif');
+    expect(uygunluk.karsilanmayanlar.single, 'bolum');
     expect(uygunluk.bosMu, isFalse);
   });
 

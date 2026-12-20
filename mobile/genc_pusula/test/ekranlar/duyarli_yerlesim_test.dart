@@ -1,16 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:genc_pusula/core/app_state.dart';
-import 'package:genc_pusula/core/router/router.dart';
-import 'package:genc_pusula/features/auth/login_screen.dart';
-import 'package:genc_pusula/features/home/home_screen.dart';
+import 'package:genc_pusula/cekirdek/durum/uygulama_durumu.dart';
+import 'package:genc_pusula/cekirdek/yonlendirme/uygulama_yonlendirici.dart';
+import 'package:genc_pusula/ozellikler/kimlik/giris_ekrani.dart';
+import 'package:genc_pusula/ozellikler/firsatlar/firsatlar_ekrani.dart';
 
-import 'test_helpers.dart';
+import '../yardimcilar/test_yardimcilari.dart';
 
 void main() {
   setUp(() => FlutterSecureStorage.setMockInitialValues({}));
-  tearDown(() => appState = AppState());
+  tearDown(() => uygulamaDurumu = UygulamaDurumu());
 
   SahteApi sahteApi() => SahteApi((options) async {
     if (options.path == '/api/firsatlar/ara') {
@@ -39,9 +39,9 @@ void main() {
   testWidgets('firsat listesi ekran boyutuna gore kolonlara ayrilir', (
     tester,
   ) async {
-    appState = testAppState(sahteApi());
+    uygulamaDurumu = testUygulamaDurumu(sahteApi());
     boyut(tester, const Size(390, 844));
-    await tester.pumpWidget(const MaterialApp(home: HomeScreen()));
+    await tester.pumpWidget(const MaterialApp(home: FirsatlarEkrani()));
     await tester.pumpAndSettle();
 
     for (final (size, beklenen) in [
@@ -59,11 +59,13 @@ void main() {
 
   testWidgets('gezinti telefon ve tablette farkli yerlesir', (tester) async {
     FlutterSecureStorage.setMockInitialValues({'genc_pusula_jwt': testToken()});
-    appState = testAppState(sahteApi());
-    await appState.baslat();
+    uygulamaDurumu = testUygulamaDurumu(sahteApi());
+    await uygulamaDurumu.baslat();
     boyut(tester, const Size(390, 844));
     await tester.pumpWidget(
-      MaterialApp.router(routerConfig: createAppRouter(appState)),
+      MaterialApp.router(
+        routerConfig: uygulamaYonlendiriciOlustur(uygulamaDurumu),
+      ),
     );
     await tester.pumpAndSettle();
 
@@ -82,9 +84,9 @@ void main() {
   });
 
   testWidgets('giris ekrani farkli boyutlarda tasmaz', (tester) async {
-    appState = testAppState(sahteApi());
+    uygulamaDurumu = testUygulamaDurumu(sahteApi());
     boyut(tester, const Size(320, 568));
-    await tester.pumpWidget(const MaterialApp(home: LoginScreen()));
+    await tester.pumpWidget(const MaterialApp(home: GirisEkrani()));
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
 

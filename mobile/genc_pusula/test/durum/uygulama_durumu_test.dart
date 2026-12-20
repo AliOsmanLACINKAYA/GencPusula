@@ -1,8 +1,8 @@
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:genc_pusula/core/app_state.dart';
+import 'package:genc_pusula/cekirdek/durum/uygulama_durumu.dart';
 
-import 'test_helpers.dart';
+import '../yardimcilar/test_yardimcilari.dart';
 
 void main() {
   setUp(() => FlutterSecureStorage.setMockInitialValues({}));
@@ -18,7 +18,7 @@ void main() {
       }
       return jsonYanit({'mesaj': 'Oturum gerekli.'}, 401);
     });
-    final state = testAppState(api);
+    final state = testUygulamaDurumu(api);
 
     await state.girisYap('ayse@uni.edu.tr', '123456');
     await expectLater(state.firsatlariAra(), throwsA(isA<ApiHatasi>()));
@@ -30,7 +30,7 @@ void main() {
 
   test('yetkisiz islemde 403 mesaji gosterilir', () async {
     final api = SahteApi((_) async => jsonYanit(null, 403));
-    final state = testAppState(api);
+    final state = testUygulamaDurumu(api);
 
     await expectLater(
       state.firsatEkle({'baslik': 'Deneme'}),
@@ -53,7 +53,7 @@ void main() {
         },
       }, 400),
     );
-    final state = testAppState(api);
+    final state = testUygulamaDurumu(api);
 
     await expectLater(
       state.firsatEkle({'baslik': ''}),
@@ -84,7 +84,7 @@ void main() {
       }
       return jsonYanit({'mesaj': 'Bulunamadı.'}, 404);
     });
-    final state = testAppState(api);
+    final state = testUygulamaDurumu(api);
 
     expect((await state.firsatEkle({'baslik': 'Deneme'})).baslik, 'Deneme');
     expect(
