@@ -1,6 +1,3 @@
--- GencPusula veritabani + uygulama kullanicisi (ilk kurulum, tekrar calistirilabilir)
--- Kullanim: psql -U postgres -v db_password='...' -f scripts/setup-db.sql
-
 SELECT 'CREATE DATABASE gencpusula'
 WHERE NOT EXISTS (SELECT FROM pg_database WHERE datname = 'gencpusula')\gexec
 

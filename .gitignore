@@ -441,3 +441,6 @@ FodyWeavers.xsd
 **/ios/Pods/
 **/ios/.symlinks/
 *.iml
+
+# Runtime uploads
+**/wwwroot/uploads/
