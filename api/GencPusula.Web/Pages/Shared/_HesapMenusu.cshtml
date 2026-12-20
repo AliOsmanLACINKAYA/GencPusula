@@ -1,0 +1,43 @@
+@using GencPusula.Web.Services
+@using Microsoft.AspNetCore.Identity
+@using Microsoft.EntityFrameworkCore
+@inject SignInManager<IdentityUser> SignInManager
+@inject GencPusula.Web.Data.ApplicationDbContext Db
+@{
+    string? gorunenAd = null;
+    if (SignInManager.IsSignedIn(User))
+    {
+        var kullaniciId = User.KullaniciId();
+        var adSoyad = await Db.KullaniciProfilleri
+            .AsNoTracking()
+            .Where(p => p.KullaniciId == kullaniciId)
+            .Select(p => p.Ad + " " + p.Soyad)
+            .FirstOrDefaultAsync();
+        gorunenAd = string.IsNullOrWhiteSpace(adSoyad) ? User.Identity?.Name : adSoyad.Trim();
+    }
+}
+
+<ul class="navbar-nav align-items-lg-center gap-2 mt-2 mt-lg-0">
+    @if (SignInManager.IsSignedIn(User))
+    {
+        <li class="nav-item">
+            <a class="nav-link small fw-semibold" asp-area="" asp-page="/Profil" title="Profilim">
+                Merhaba, @gorunenAd
+            </a>
+        </li>
+        <li class="nav-item">
+            <form class="d-inline" asp-area="Identity" asp-page="/Account/Logout" asp-route-returnUrl="@Url.Page("/Firsatlar", new { area = "" })">
+                <button type="submit" class="btn btn-outline-secondary btn-sm">Çıkış Yap</button>
+            </form>
+        </li>
+    }
+    else
+    {
+        <li class="nav-item">
+            <a class="btn btn-outline-dark btn-sm" asp-area="Identity" asp-page="/Account/Login">Giriş Yap</a>
+        </li>
+        <li class="nav-item">
+            <a class="btn btn-dark btn-sm" asp-area="Identity" asp-page="/Account/Register">Kayıt Ol</a>
+        </li>
+    }
+</ul>
