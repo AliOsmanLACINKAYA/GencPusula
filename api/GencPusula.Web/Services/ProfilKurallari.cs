@@ -7,15 +7,15 @@ public static class ProfilKurallari
     public static List<string> EksikAlanlar(KullaniciProfili? profil)
     {
         var eksikler = new List<string>();
+        void Ekle(string? deger, string ad)
+        {
+            if (string.IsNullOrWhiteSpace(deger)) eksikler.Add(ad);
+        }
 
-        if (string.IsNullOrWhiteSpace(profil?.AdSoyad))
-            eksikler.Add("Ad Soyad");
-
-        if (string.IsNullOrWhiteSpace(profil?.Bolum))
-            eksikler.Add("Bölüm");
-
-        if (string.IsNullOrWhiteSpace(profil?.Sinif))
-            eksikler.Add("Sınıf");
+        Ekle(profil?.Ad, "Ad");
+        Ekle(profil?.Soyad, "Soyad");
+        Ekle(profil?.Bolum, "Bölüm");
+        Ekle(profil?.Sinif, "Sınıf");
 
         return eksikler;
     }

@@ -1,12 +1,10 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
-// Doğrulama kurallarını bu dosayda kullanacağız.
 namespace GencPusula.Web.Models
 {
     public class Firsat : IValidatableObject
     {
-        //Birincil anahtar ID olarak belirlendi
         [Key]
         public int Id { get; set; }
 
@@ -29,9 +27,9 @@ namespace GencPusula.Web.Models
         [Display(Name = "Son Başvuru Tarihi")]
         public DateTime SonBasvuruTarihi { get; set; }
 
-        [Required(ErrorMessage = "Şehir bilgisi zorunludur.")]
-        [StringLength(100, ErrorMessage = "Şehir bilgisi en fazla 100 karakter olabilir.")]
-        [Display(Name = "Şehir Bilgisi")]
+        [Required(ErrorMessage = "Şehir / bölge bilgisi zorunludur.")]
+        [StringLength(100, ErrorMessage = "Şehir / bölge bilgisi en fazla 100 karakter olabilir.")]
+        [Display(Name = "Şehir / Bölge")]
         public string Sehir { get; set; } = string.Empty;
 
         [Required(ErrorMessage = "Kaynak bağlantısı zorunludur.")]

@@ -1,4 +1,4 @@
-﻿using GencPusula.Web.Models;
+using GencPusula.Web.Models;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using System.Text;

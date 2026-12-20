@@ -4,94 +4,52 @@ namespace GencPusula.Web.Services
 {
     public class TurkceIdentityErrorDescriber : IdentityErrorDescriber
     {
-        public override IdentityError DefaultError() => new()
-        {
-            Code = nameof(DefaultError),
-            Description = "Bilinmeyen bir hata oluştu."
-        };
+        private static IdentityError Hata(string kod, string aciklama) =>
+            new() { Code = kod, Description = aciklama };
 
-        public override IdentityError ConcurrencyFailure() => new()
-        {
-            Code = nameof(ConcurrencyFailure),
-            Description = "Eşzamanlılık hatası oluştu; lütfen işlemi tekrar deneyin."
-        };
+        public override IdentityError DefaultError() =>
+            Hata(nameof(DefaultError), "Bilinmeyen bir hata oluştu.");
 
-        public override IdentityError PasswordMismatch() => new()
-        {
-            Code = nameof(PasswordMismatch),
-            Description = "Parola hatalı."
-        };
+        public override IdentityError ConcurrencyFailure() =>
+            Hata(nameof(ConcurrencyFailure), "Eşzamanlılık hatası oluştu; lütfen işlemi tekrar deneyin.");
 
-        public override IdentityError InvalidToken() => new()
-        {
-            Code = nameof(InvalidToken),
-            Description = "Geçersiz doğrulama kodu."
-        };
+        public override IdentityError PasswordMismatch() =>
+            Hata(nameof(PasswordMismatch), "Parola hatalı.");
 
-        public override IdentityError LoginAlreadyAssociated() => new()
-        {
-            Code = nameof(LoginAlreadyAssociated),
-            Description = "Bu harici giriş zaten başka bir kullanıcıyla ilişkilendirilmiş."
-        };
+        public override IdentityError InvalidToken() =>
+            Hata(nameof(InvalidToken), "Geçersiz doğrulama kodu.");
 
-        public override IdentityError InvalidUserName(string? userName) => new()
-        {
-            Code = nameof(InvalidUserName),
-            Description = $"'{userName}' kullanıcı adı geçersiz."
-        };
+        public override IdentityError LoginAlreadyAssociated() =>
+            Hata(nameof(LoginAlreadyAssociated), "Bu harici giriş zaten başka bir kullanıcıyla ilişkilendirilmiş.");
 
-        public override IdentityError InvalidEmail(string? email) => new()
-        {
-            Code = nameof(InvalidEmail),
-            Description = $"'{email}' geçerli bir e-posta adresi değil."
-        };
+        public override IdentityError InvalidUserName(string? userName) =>
+            Hata(nameof(InvalidUserName), $"'{userName}' kullanıcı adı geçersiz.");
 
-        public override IdentityError DuplicateUserName(string userName) => new()
-        {
-            Code = nameof(DuplicateUserName),
-            Description = $"'{userName}' e-posta adresi zaten kayıtlı."
-        };
+        public override IdentityError InvalidEmail(string? email) =>
+            Hata(nameof(InvalidEmail), $"'{email}' geçerli bir e-posta adresi değil.");
 
-        public override IdentityError DuplicateEmail(string email) => new()
-        {
-            Code = nameof(DuplicateEmail),
-            Description = $"'{email}' e-posta adresi zaten kullanımda."
-        };
+        public override IdentityError DuplicateUserName(string userName) =>
+            Hata(nameof(DuplicateUserName), $"'{userName}' e-posta adresi zaten kayıtlı.");
 
-        public override IdentityError PasswordTooShort(int length) => new()
-        {
-            Code = nameof(PasswordTooShort),
-            Description = $"Parola en az {length} karakter olmalıdır."
-        };
+        public override IdentityError DuplicateEmail(string email) =>
+            Hata(nameof(DuplicateEmail), $"'{email}' e-posta adresi zaten kullanımda.");
 
-        public override IdentityError PasswordRequiresNonAlphanumeric() => new()
-        {
-            Code = nameof(PasswordRequiresNonAlphanumeric),
-            Description = "Parola en az bir özel karakter içermelidir."
-        };
+        public override IdentityError PasswordTooShort(int length) =>
+            Hata(nameof(PasswordTooShort), $"Parola en az {length} karakter olmalıdır.");
 
-        public override IdentityError PasswordRequiresDigit() => new()
-        {
-            Code = nameof(PasswordRequiresDigit),
-            Description = "Parola en az bir rakam (0-9) içermelidir."
-        };
+        public override IdentityError PasswordRequiresNonAlphanumeric() =>
+            Hata(nameof(PasswordRequiresNonAlphanumeric), "Parola en az bir özel karakter içermelidir.");
 
-        public override IdentityError PasswordRequiresLower() => new()
-        {
-            Code = nameof(PasswordRequiresLower),
-            Description = "Parola en az bir küçük harf ('a'-'z') içermelidir."
-        };
+        public override IdentityError PasswordRequiresDigit() =>
+            Hata(nameof(PasswordRequiresDigit), "Parola en az bir rakam (0-9) içermelidir.");
 
-        public override IdentityError PasswordRequiresUpper() => new()
-        {
-            Code = nameof(PasswordRequiresUpper),
-            Description = "Parola en az bir büyük harf ('A'-'Z') içermelidir."
-        };
+        public override IdentityError PasswordRequiresLower() =>
+            Hata(nameof(PasswordRequiresLower), "Parola en az bir küçük harf ('a'-'z') içermelidir.");
 
-        public override IdentityError PasswordRequiresUniqueChars(int uniqueChars) => new()
-        {
-            Code = nameof(PasswordRequiresUniqueChars),
-            Description = $"Parola en az {uniqueChars} farklı karakter içermelidir."
-        };
+        public override IdentityError PasswordRequiresUpper() =>
+            Hata(nameof(PasswordRequiresUpper), "Parola en az bir büyük harf ('A'-'Z') içermelidir.");
+
+        public override IdentityError PasswordRequiresUniqueChars(int uniqueChars) =>
+            Hata(nameof(PasswordRequiresUniqueChars), $"Parola en az {uniqueChars} farklı karakter içermelidir.");
     }
 }
