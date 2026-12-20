@@ -1,7 +1,3 @@
-using System.Collections.Generic;
-using System.Linq;
-using System.Security.Claims;
-using System.Threading.Tasks;
 using GencPusula.Web.Data;
 using GencPusula.Web.Models;
 using GencPusula.Web.Services;
@@ -17,10 +13,7 @@ namespace GencPusula.Web.Pages
     {
         private readonly ApplicationDbContext _db;
 
-        public KayitliFirsatlarModel(ApplicationDbContext db)
-        {
-            _db = db;
-        }
+        public KayitliFirsatlarModel(ApplicationDbContext db) => _db = db;
 
         public List<BasvuruKaydi> KayitliListesi { get; set; } = new();
         public Dictionary<int, UygunlukSonucu> UygunlukSonuclari { get; set; } = new();
@@ -43,74 +36,51 @@ namespace GencPusula.Web.Pages
 
         public async Task<IActionResult> OnGetAsync()
         {
-            var kullaniciId = User.FindFirstValue(ClaimTypes.NameIdentifier);
-            if (string.IsNullOrEmpty(kullaniciId))
-            {
-                return Challenge();
-            }
+            var kullaniciId = User.KullaniciId();
+            if (kullaniciId.Length == 0) return Challenge();
 
-            YoneticiMi = User.IsInRole(Roller.Yonetici);
+            YoneticiMi = User.YoneticiMi();
 
             var profil = await _db.KullaniciProfilleri
                 .AsNoTracking()
                 .FirstOrDefaultAsync(p => p.KullaniciId == kullaniciId);
 
             ProfilVarMi = profil != null;
+            if (profil == null) return Page();
 
-            if (profil == null)
-            {
-                return Page();
-            }
-
-            var tumDurumlar = await _db.BasvuruKayitlari
+            var temelSorgu = _db.BasvuruKayitlari
                 .AsNoTracking()
-                .Where(b => b.KullaniciProfiliId == profil.Id && b.Firsat != null)
-                .Select(b => b.BasvuruDurumu)
-                .ToListAsync();
+                .Where(b => b.KullaniciProfiliId == profil.Id && b.Firsat != null
+                    && (YoneticiMi || b.Firsat.OnayDurumu == OnayDurumlari.Onayli));
 
-            ToplamKayitSayisi = tumDurumlar.Count;
-            IlgileniyorumSayisi = tumDurumlar.Count(d => d == BasvuruDurumlari.Ilgileniyorum);
-            HazirlaniyorumSayisi = tumDurumlar.Count(d => d == BasvuruDurumlari.Hazirlaniyorum);
-            BasvurdumSayisi = tumDurumlar.Count(d => d == BasvuruDurumlari.Basvurdum);
+            var sayilar = await temelSorgu
+                .GroupBy(b => b.BasvuruDurumu)
+                .Select(g => new { Durum = g.Key, Sayi = g.Count() })
+                .ToDictionaryAsync(x => x.Durum, x => x.Sayi);
 
-            IQueryable<BasvuruKaydi> sorgu = _db.BasvuruKayitlari
-                .AsNoTracking()
-                .Include(b => b.Firsat)
-                .Where(b => b.KullaniciProfiliId == profil.Id && b.Firsat != null);
+            ToplamKayitSayisi = sayilar.Values.Sum();
+            IlgileniyorumSayisi = sayilar.GetValueOrDefault(BasvuruDurumlari.Ilgileniyorum);
+            HazirlaniyorumSayisi = sayilar.GetValueOrDefault(BasvuruDurumlari.Hazirlaniyorum);
+            BasvurdumSayisi = sayilar.GetValueOrDefault(BasvuruDurumlari.Basvurdum);
+
+            IQueryable<BasvuruKaydi> sorgu = temelSorgu.Include(b => b.Firsat);
 
             if (BasvuruDurumlari.GecerliMi(DurumFiltresi))
-            {
                 sorgu = sorgu.Where(b => b.BasvuruDurumu == DurumFiltresi);
-            }
 
             if (!string.IsNullOrWhiteSpace(Arama))
-            {
-                var aranan = ApplicationDbContext.AramaNormalle(Arama);
-                sorgu = sorgu.Where(b =>
-                    ApplicationDbContext.Translate(b.Firsat!.Baslik, ApplicationDbContext.TurkceKarakterler, ApplicationDbContext.AsciiKarsiliklar).ToLower().Contains(aranan) ||
-                    ApplicationDbContext.Translate(b.Firsat!.Sehir, ApplicationDbContext.TurkceKarakterler, ApplicationDbContext.AsciiKarsiliklar).ToLower().Contains(aranan));
-            }
+                sorgu = sorgu.AramaIceren(Arama);
 
-            if (Siralama == "sonBasvuru")
-            {
-                sorgu = sorgu.OrderBy(b => b.Firsat!.SonBasvuruTarihi);
-            }
-            else
-            {
-                sorgu = sorgu.OrderByDescending(b => b.KayitTarihi);
-            }
+            sorgu = Siralama == "sonBasvuru"
+                ? sorgu.OrderBy(b => b.Firsat!.SonBasvuruTarihi)
+                : sorgu.OrderByDescending(b => b.KayitTarihi);
 
             KayitliListesi = await sorgu.ToListAsync();
 
-            if (!YoneticiMi && KayitliListesi.Count > 0)
+            if (!YoneticiMi)
             {
-                foreach (var kayit in KayitliListesi)
-                {
-                    if (kayit.Firsat != null)
-                    {
-                        UygunlukSonuclari[kayit.FirsatId] = UygunlukKurallari.Degerlendir(kayit.Firsat, profil);
-                    }
-                }
+                foreach (var kayit in KayitliListesi.Where(k => k.Firsat != null))
+                    UygunlukSonuclari[kayit.FirsatId] = UygunlukKurallari.Degerlendir(kayit.Firsat!, profil);
             }
 
             return Page();
@@ -118,11 +88,8 @@ namespace GencPusula.Web.Pages
 
         public async Task<IActionResult> OnPostDurumGuncelleAsync(int firsatId, string basvuruDurumu, string? kisiselNotlar)
         {
-            var kullaniciId = User.FindFirstValue(ClaimTypes.NameIdentifier);
-            if (string.IsNullOrEmpty(kullaniciId))
-            {
-                return Challenge();
-            }
+            var kullaniciId = User.KullaniciId();
+            if (kullaniciId.Length == 0) return Challenge();
 
             if (!BasvuruDurumlari.GecerliMi(basvuruDurumu))
             {
@@ -130,6 +97,7 @@ namespace GencPusula.Web.Pages
                 return RedirectToPage();
             }
 
+            var notGonderildi = kisiselNotlar != null;
             var temizNot = string.IsNullOrWhiteSpace(kisiselNotlar) ? null : kisiselNotlar.Trim();
             if (temizNot != null && temizNot.Length > 1000)
             {
@@ -137,52 +105,39 @@ namespace GencPusula.Web.Pages
                 return RedirectToPage();
             }
 
-            var profilId = await _db.KullaniciProfilleri
-                .Where(p => p.KullaniciId == kullaniciId)
-                .Select(p => (int?)p.Id)
-                .FirstOrDefaultAsync();
+            var profilId = await _db.ProfilIdGetirAsync(kullaniciId);
+            if (profilId == null) return RedirectToPage();
 
-            if (profilId != null)
-            {
-                var kayit = await _db.BasvuruKayitlari
-                    .FirstOrDefaultAsync(b => b.KullaniciProfiliId == profilId.Value && b.FirsatId == firsatId);
+            var kayit = await _db.BasvuruKayitlari
+                .Include(b => b.Firsat)
+                .FirstOrDefaultAsync(b => b.KullaniciProfiliId == profilId.Value && b.FirsatId == firsatId);
 
-                if (kayit != null)
-                {
-                    kayit.BasvuruDurumu = basvuruDurumu;
-                    kayit.KisiselNotlar = temizNot;
-                    await _db.SaveChangesAsync();
-                    TempData["BasariMesaji"] = $"Başvuru bilgileri \"{basvuruDurumu}\" olarak güncellendi.";
-                }
-            }
+            if (kayit == null || (!User.YoneticiMi() && kayit.Firsat?.OnayDurumu != OnayDurumlari.Onayli))
+                return RedirectToPage();
 
+            kayit.BasvuruDurumu = basvuruDurumu;
+            if (notGonderildi) kayit.KisiselNotlar = temizNot;
+            await _db.SaveChangesAsync();
+            TempData["BasariMesaji"] = $"Başvuru bilgileri \"{basvuruDurumu}\" olarak güncellendi.";
             return RedirectToPage();
         }
 
         public async Task<IActionResult> OnPostKaldirAsync(int firsatId)
         {
-            var kullaniciId = User.FindFirstValue(ClaimTypes.NameIdentifier);
-            if (string.IsNullOrEmpty(kullaniciId))
+            var kullaniciId = User.KullaniciId();
+            if (kullaniciId.Length == 0) return Challenge();
+
+            var profilId = await _db.ProfilIdGetirAsync(kullaniciId);
+            if (profilId == null) return RedirectToPage();
+
+            var kayit = await _db.BasvuruKayitlari
+                .FirstOrDefaultAsync(b => b.KullaniciProfiliId == profilId.Value && b.FirsatId == firsatId);
+
+            if (kayit != null)
             {
-                return Challenge();
-            }
-
-            var profilId = await _db.KullaniciProfilleri
-                .Where(p => p.KullaniciId == kullaniciId)
-                .Select(p => (int?)p.Id)
-                .FirstOrDefaultAsync();
-
-            if (profilId != null)
-            {
-                var kayit = await _db.BasvuruKayitlari
-                    .FirstOrDefaultAsync(b => b.KullaniciProfiliId == profilId.Value && b.FirsatId == firsatId);
-
-                if (kayit != null)
-                {
-                    _db.BasvuruKayitlari.Remove(kayit);
-                    await _db.SaveChangesAsync();
-                    TempData["BasariMesaji"] = "Fırsat kayıtlı listenizden çıkarıldı.";
-                }
+                _db.BasvuruKayitlari.Remove(kayit);
+                await _db.SaveChangesAsync();
+                TempData["BasariMesaji"] = "Fırsat kayıtlı listenizden çıkarıldı.";
             }
 
             return RedirectToPage();

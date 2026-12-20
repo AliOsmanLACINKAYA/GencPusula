@@ -1,65 +1,83 @@
-﻿@page
+@page
 @using GencPusula.Web.Models
 @model GencPusula.Web.Pages.Yonetim.FirsatlarModel
 @{
-    ViewData["Title"] = "Fırsat Yönetimi";
+    ViewData["Title"] = "Yönetim";
+    var filtreVarMi = !string.IsNullOrWhiteSpace(Model.AramaMetni)
+        || !string.IsNullOrWhiteSpace(Model.SeciliOnayDurumu);
+
+    int DurumSayisi(string durum) =>
+        durum == OnayDurumlari.OnayBekliyor ? Model.OnayBekleyenSayisi
+        : durum == OnayDurumlari.Onayli ? Model.OnayliSayisi
+        : durum == OnayDurumlari.Reddedildi ? Model.ReddedilenSayisi
+        : 0;
+
+    string DurumSinifi(string durum) =>
+        durum == OnayDurumlari.Onayli ? "onayli"
+        : durum == OnayDurumlari.Reddedildi ? "reddedildi"
+        : "bekliyor";
 }
 
-<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 border-bottom pb-2 mb-4">
-    <div>
-        <div class="d-flex align-items-center gap-2">
-            <h2 class="fw-bold mb-0">Fırsat Yönetimi</h2>
-            <span class="badge bg-secondary">@Model.Firsatlar.Count kayıt</span>
+<div class="gp-baslik">
+    <div class="gp-baslik-sol">
+        <span class="gp-baslik-ikon" aria-hidden="true">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 10v10"/>
+            </svg>
+        </span>
+        <div>
+            <h2 class="fw-bold mb-0">Yönetim</h2>
+            <p class="text-muted mb-0">Sistemdeki @Model.ToplamSayi fırsat ilanını onay durumlarıyla birlikte yönetin.</p>
         </div>
-        <p class="text-muted mb-0">Sistemdeki tüm fırsat ilanlarını onay durumlarıyla birlikte yönetebilirsiniz.</p>
     </div>
     <div class="d-flex flex-wrap gap-2">
-        <a asp-page="/Yonetim/FirsatOnay" class="btn btn-outline-warning text-dark btn-sm">Onay Bekleyenler</a>
-        <a asp-page="/Firsatlar" class="btn btn-outline-secondary btn-sm">Kullanıcı Listesini Gör</a>
-        <a asp-page="/Yonetim/FirsatEkle" class="btn btn-dark btn-sm">+ Yeni Fırsat Ekle</a>
+        <a asp-page="/Yonetim/FirsatEkle" class="btn btn-dark btn-sm">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 5v14M5 12h14"/>
+            </svg>
+            Yeni Fırsat Ekle
+        </a>
     </div>
 </div>
 
-@if (TempData["BasariMesaji"] != null)
-{
-    <div class="alert alert-success alert-dismissible fade show" role="alert">
-        @TempData["BasariMesaji"]
-        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Kapat"></button>
-    </div>
-}
+@await Html.PartialAsync("_Bildirimler")
 
-<form method="get" class="card shadow-sm border-0 bg-light mb-4">
-    <div class="card-body py-3">
-        <div class="row g-2 align-items-end">
-            <div class="col-md-4">
-                <label for="SeciliOnayDurumu" class="form-label fw-semibold small mb-1">Onay Durumuna Göre Filtrele</label>
-                <select id="SeciliOnayDurumu" name="SeciliOnayDurumu" class="form-select form-select-sm">
-                    <option value="">Tüm Kayıtlar</option>
-                    @foreach (var durum in OnayDurumlari.Tumu)
-                    {
-                        <option value="@durum" selected="@(Model.SeciliOnayDurumu == durum)">@durum</option>
-                    }
-                </select>
-            </div>
-            <div class="col-md-3 d-flex gap-2">
-                <button type="submit" class="btn btn-dark btn-sm">Filtrele</button>
-                @if (!string.IsNullOrWhiteSpace(Model.SeciliOnayDurumu))
-                {
-                    <a asp-page="/Yonetim/Firsatlar" class="btn btn-outline-secondary btn-sm">Temizle</a>
-                }
-            </div>
-        </div>
+<form method="get" class="d-flex flex-wrap align-items-center gap-2 mb-4">
+    <div class="input-group filtre-arama">
+        <span class="input-group-text text-muted" aria-hidden="true">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>
+            </svg>
+        </span>
+        <input type="text" id="AramaMetni" name="AramaMetni" value="@Model.AramaMetni" class="form-control" placeholder="Başlık, açıklama veya şehir ara..." />
     </div>
+    <select id="SeciliOnayDurumu" name="SeciliOnayDurumu" class="form-select rounded-pill filtre-sehir" aria-label="Onay durumuna göre filtrele" onchange="this.form.submit()">
+        <option value="">Tüm Kayıtlar (@Model.ToplamSayi)</option>
+        @foreach (var durum in OnayDurumlari.Tumu)
+        {
+            <option value="@durum" selected="@(Model.SeciliOnayDurumu == durum)">@durum (@DurumSayisi(durum))</option>
+        }
+    </select>
+    <button type="submit" class="btn btn-dark btn-sm px-4">Filtrele</button>
+    @if (filtreVarMi)
+    {
+        <a asp-page="/Yonetim/Firsatlar" class="btn btn-outline-secondary btn-sm">Temizle</a>
+    }
 </form>
 
 @if (Model.Firsatlar.Count == 0)
 {
-    <div class="card shadow-sm border-0 bg-light text-center py-5">
-        <div class="card-body">
-            @if (!string.IsNullOrWhiteSpace(Model.SeciliOnayDurumu))
+    <div class="card shadow-sm">
+        <div class="gp-bos">
+            <div class="gp-bos-ikon" aria-hidden="true">
+                <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 10v10"/>
+                </svg>
+            </div>
+            @if (filtreVarMi)
             {
-                <h5 class="fw-bold mb-2">Seçilen Durumda Fırsat Bulunmuyor</h5>
-                <p class="text-muted mb-3">"@Model.SeciliOnayDurumu" durumunda kayıtlı bir fırsat ilanı yok.</p>
+                <h5 class="fw-bold mb-2">Sonuç Bulunamadı</h5>
+                <p class="text-muted mb-3">Seçilen filtrelere uygun bir fırsat ilanı bulunamadı.</p>
                 <a asp-page="/Yonetim/Firsatlar" class="btn btn-dark btn-sm">Tüm Kayıtları Göster</a>
             }
             else
@@ -73,68 +91,102 @@
 }
 else
 {
-    <div class="card shadow-sm">
-        <div class="table-responsive">
-            <table class="table table-hover align-middle mb-0">
-                <thead class="table-light">
-                    <tr>
-                        <th>ID</th>
-                        <th>Tür</th>
-                        <th>Başlık</th>
-                        <th>Şehir</th>
-                        <th>Onay Durumu</th>
-                        <th>Son Başvuru</th>
-                        <th>Son Kontrol</th>
-                        <th>Kaynak</th>
-                        <th class="text-end">İşlemler</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach (var firsat in Model.Firsatlar)
-                    {
-                        <tr>
-                            <td>@firsat.Id</td>
-                            <td><span class="badge bg-dark">@firsat.FirsatTuru</span></td>
-                            <td class="fw-semibold">@firsat.Baslik</td>
-                            <td>@firsat.Sehir</td>
-                            <td>
-                                <span class="badge @OnayDurumlari.RozetSinifiGetir(firsat.OnayDurumu)">@firsat.OnayDurumu</span>
-                            </td>
-                            <td>@firsat.SonBasvuruTarihi.ToString("dd.MM.yyyy")</td>
-                            <td>
-                                @(firsat.SonKontrolTarihi.HasValue ? firsat.SonKontrolTarihi.Value.ToString("dd.MM.yyyy") : "Belirtilmedi")
-                                @{
-                                    var guncellik = GuncellikDurumu.Hesapla(firsat.SonKontrolTarihi);
-                                }
-                                <span class="badge @guncellik.Sinif">@guncellik.Etiket</span>
-                            </td>
-                            <td>
-                                @if (!string.IsNullOrWhiteSpace(firsat.KaynakBaglantisi))
-                                {
-                                    <a href="@firsat.KaynakBaglantisi" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-link p-0">Bağlantı</a>
-                                }
-                                else
-                                {
-                                    <span class="text-muted small">Yok</span>
-                                }
-                            </td>
-                            <td class="text-end">
-                                <div class="d-inline-flex gap-1">
-                                    <a asp-page="/FirsatDetay" asp-route-id="@firsat.Id" class="btn btn-sm btn-outline-secondary">
-                                        Detay
-                                    </a>
-                                    <a asp-page="/Yonetim/FirsatDuzenle" asp-route-id="@firsat.Id" class="btn btn-sm btn-outline-dark">
-                                        Düzenle
-                                    </a>
-                                    <form method="post" asp-page-handler="Sil" asp-route-id="@firsat.Id" class="d-inline" onsubmit="return confirm('Bu fırsatı silmek istediğinize emin misiniz?');">
-                                        <button type="submit" class="btn btn-sm btn-outline-danger">Sil</button>
-                                    </form>
-                                </div>
-                            </td>
-                        </tr>
-                    }
-                </tbody>
-            </table>
-        </div>
+    <div class="row g-4">
+        @foreach (var firsat in Model.Firsatlar)
+        {
+            var kalanGun = (firsat.SonBasvuruTarihi.Date - DateTime.Today).Days;
+            var tarihYakinMi = kalanGun >= 0 && kalanGun <= 7;
+
+            <div class="col-md-6">
+                <article class="firsat-kart h-100">
+                    <div class="d-flex align-items-center gap-3">
+                        <span class="firsat-kategori-ikon @KategoriGorselleri.RenkSinifi(firsat.FirsatTuru)" aria-hidden="true">
+                            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                                @Html.Raw(KategoriGorselleri.IkonYolu(firsat.FirsatTuru))
+                            </svg>
+                        </span>
+                        <div class="flex-grow-1 min-w-0">
+                            <h5 class="firsat-baslik">@firsat.Baslik</h5>
+                        </div>
+                    </div>
+
+                    <p class="firsat-aciklama">
+                        @(firsat.Aciklama.Length > 140
+                            ? firsat.Aciklama.Substring(0, 140) + "..."
+                            : firsat.Aciklama)
+                    </p>
+
+                    <div class="row g-3 mt-1">
+                        <div class="col-sm-6 d-flex flex-column align-items-sm-start gap-2">
+                            <span class="firsat-meta-oge">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <path d="M20 10c0 4.5-8 11-8 11S4 14.5 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/>
+                                </svg>
+                                @firsat.Sehir
+                            </span>
+                            <form method="post" asp-page-handler="Onay" class="d-inline-flex">
+                                <input type="hidden" name="id" value="@firsat.Id" />
+                                <input type="hidden" name="aramaMetni" value="@Model.AramaMetni" />
+                                <input type="hidden" name="seciliOnayDurumu" value="@Model.SeciliOnayDurumu" />
+                                <select name="durum" class="form-select form-select-sm gp-durum-secim @DurumSinifi(firsat.OnayDurumu)" onchange="this.form.submit()" aria-label="Onay durumu">
+                                    @foreach (var durum in OnayDurumlari.Tumu)
+                                    {
+                                        <option value="@durum" selected="@(firsat.OnayDurumu == durum)">@durum</option>
+                                    }
+                                </select>
+                            </form>
+                        </div>
+                        <div class="col-sm-6 d-flex flex-column gap-2">
+                            <span class="firsat-meta-oge">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 10h18"/>
+                                </svg>
+                                Son Başvuru: <strong class="@(tarihYakinMi ? "text-danger" : "")">@firsat.SonBasvuruTarihi.ToString("dd.MM.yyyy")</strong>
+                            </span>
+                            <span class="firsat-meta-oge fw-bold">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <circle cx="12" cy="12" r="9"/><path d="m8.5 12.5 2.5 2.5 4.5-5"/>
+                                </svg>
+                                Son Kontrol: @(firsat.SonKontrolTarihi.HasValue ? firsat.SonKontrolTarihi.Value.ToString("dd.MM.yyyy") : "Belirtilmedi")
+                            </span>
+                        </div>
+                    </div>
+
+                    <div class="d-flex align-items-center justify-content-between gap-2 mt-auto pt-3">
+                        @if (!string.IsNullOrWhiteSpace(firsat.KaynakBaglantisi))
+                        {
+                            <a href="@firsat.KaynakBaglantisi" target="_blank" rel="noopener noreferrer" class="gp-ikon-btn gp-kaynak-ikon firsat-kaynak-ikon" data-url="@firsat.KaynakBaglantisi" aria-label="Resmi kaynağı aç: @firsat.KaynakBaglantisi">
+                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <path d="M14 4h6v6M20 4l-9 9M18 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4"/>
+                                </svg>
+                            </a>
+                        }
+                        else
+                        {
+                            <span></span>
+                        }
+                        <div class="d-inline-flex flex-wrap justify-content-end align-items-center gap-2">
+                            <a asp-page="/FirsatDetay" asp-route-id="@firsat.Id" asp-route-Duzenle="true" class="gp-ikon-btn" title="Düzenle" aria-label="Düzenle">
+                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/>
+                                </svg>
+                            </a>
+                            <form method="post" asp-page-handler="Sil" asp-route-id="@firsat.Id" class="d-inline-flex" onsubmit="return confirm('Bu fırsatı silmek istediğinize emin misiniz?');">
+                                <button type="submit" class="gp-ikon-btn tehlike" title="Sil" aria-label="Sil">
+                                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                        <path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/>
+                                    </svg>
+                                </button>
+                            </form>
+                            <a asp-page="/FirsatDetay" asp-route-id="@firsat.Id" class="firsat-detay-link" title="Detayı Gör" aria-label="Detayı Gör">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <path d="M5 12h14M13 6l6 6-6 6"/>
+                                </svg>
+                            </a>
+                        </div>
+                    </div>
+                </article>
+            </div>
+        }
     </div>
 }
