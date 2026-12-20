@@ -11,14 +11,14 @@ import '../../features/saved/saved_screen.dart';
 import '../app_state.dart';
 import '../widgets/navigation_shell.dart';
 
-final appRouter = GoRouter(
+GoRouter createAppRouter(AppState durum) => GoRouter(
   initialLocation: '/splash',
-  refreshListenable: appState,
-  redirect: (context, state) {
-    final yol = state.matchedLocation;
+  refreshListenable: durum,
+  redirect: (context, routeState) {
+    final yol = routeState.matchedLocation;
 
-    if (!appState.hazir) return yol == '/splash' ? null : '/splash';
-    if (!appState.girisYapildi) {
+    if (!durum.hazir) return yol == '/splash' ? null : '/splash';
+    if (!durum.girisYapildi) {
       return (yol == '/login' || yol == '/register') ? null : '/login';
     }
     if (yol == '/splash' || yol == '/login' || yol == '/register') {
@@ -72,8 +72,7 @@ final appRouter = GoRouter(
           routes: [
             GoRoute(
               path: '/admin',
-              redirect: (context, state) =>
-                  appState.yoneticiMi ? null : '/home',
+              redirect: (context, state) => durum.yoneticiMi ? null : '/home',
               builder: (context, state) => const AdminScreen(),
             ),
           ],
@@ -82,3 +81,5 @@ final appRouter = GoRouter(
     ),
   ],
 );
+
+final appRouter = createAppRouter(appState);

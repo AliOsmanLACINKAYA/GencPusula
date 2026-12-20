@@ -7,6 +7,7 @@ import '../../core/widgets/empty_state.dart';
 import '../../core/widgets/etiket_badge.dart';
 import '../../core/widgets/kaydet_ikonu.dart';
 import '../../core/widgets/kayit_duzenleme.dart';
+import '../../core/widgets/responsive.dart';
 import '../../shared/models/firsat_ozeti.dart';
 import '../../shared/models/kayitli_firsat.dart';
 import '../../shared/models/uygunluk.dart';
@@ -140,7 +141,7 @@ class _FirsatDetayScreenState extends State<FirsatDetayScreen> {
               ),
             ],
           ),
-          body: _govde(snapshot),
+          body: ResponsiveBody(maxWidth: 760, child: _govde(snapshot)),
         );
       },
     );

@@ -377,5 +377,5 @@ class AppState extends ChangeNotifier {
   }
 }
 
-/// Uygulama genelinde tek örnek.
-final appState = AppState();
+/// Uygulama genelinde tek örnek; testlerde değiştirilebilir.
+AppState appState = AppState();

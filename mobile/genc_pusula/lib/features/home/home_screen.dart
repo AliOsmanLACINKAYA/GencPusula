@@ -5,6 +5,7 @@ import '../../core/theme/colors.dart';
 import '../../core/widgets/button.dart';
 import '../../core/widgets/empty_state.dart';
 import '../../core/widgets/opportunity.dart';
+import '../../core/widgets/responsive.dart';
 import '../../shared/models/firsat_ozeti.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -140,9 +141,12 @@ class _HomeScreenState extends State<HomeScreen> {
 
     return Scaffold(
       body: SafeArea(
-        child: RefreshIndicator(
-          onRefresh: () => _sayfaYukle(yenile: true),
-          child: _icerik(),
+        child: ResponsiveBody(
+          maxWidth: 1200,
+          child: RefreshIndicator(
+            onRefresh: () => _sayfaYukle(yenile: true),
+            child: _icerik(),
+          ),
         ),
       ),
     );
@@ -249,10 +253,21 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
           )
         else ...[
-          for (final firsat in _firsatlar) ...[
-            OpportunityCard(firsat: firsat),
-            const SizedBox(height: 12),
-          ],
+          LayoutBuilder(
+            builder: (context, constraints) => GridView.builder(
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              itemCount: _firsatlar.length,
+              gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: responsiveColumns(constraints.maxWidth),
+                mainAxisSpacing: 12,
+                crossAxisSpacing: 12,
+                mainAxisExtent: 96,
+              ),
+              itemBuilder: (context, i) =>
+                  OpportunityCard(firsat: _firsatlar[i]),
+            ),
+          ),
           if (_devamVarMi)
             AppButton(
               label: 'Daha fazla yükle',

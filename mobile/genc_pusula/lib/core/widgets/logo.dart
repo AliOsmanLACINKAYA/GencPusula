@@ -28,12 +28,17 @@ class AppLogo extends StatelessWidget {
           ),
         ),
         const SizedBox(width: 12),
-        Text(
-          'Genç Pusula',
-          style: Theme.of(context).textTheme.titleLarge?.copyWith(
-            color: foreground,
-            fontWeight: FontWeight.w800,
-            letterSpacing: -0.2,
+        Flexible(
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              'Genç Pusula',
+              style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                color: foreground,
+                fontWeight: FontWeight.w800,
+                letterSpacing: -0.2,
+              ),
+            ),
           ),
         ),
       ],

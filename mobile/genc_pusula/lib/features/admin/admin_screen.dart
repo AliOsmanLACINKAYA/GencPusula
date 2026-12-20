@@ -3,7 +3,9 @@ import 'package:flutter/material.dart';
 import '../../core/app_state.dart';
 import '../../core/theme/colors.dart';
 import '../../core/widgets/button.dart';
+import '../../core/widgets/empty_state.dart';
 import '../../core/widgets/etiket_badge.dart';
+import '../../core/widgets/responsive.dart';
 import '../../core/widgets/text_field.dart';
 import '../../shared/models/firsat_ozeti.dart';
 
@@ -35,6 +37,7 @@ class _AdminScreenState extends State<AdminScreen> {
   int? _duzenlenenId;
   bool _yukleniyor = true;
   bool _kaydediliyor = false;
+  String? _yuklemeHatasi;
 
   List<TextEditingController> get _kontroller => [
     _baslik,
@@ -64,7 +67,10 @@ class _AdminScreenState extends State<AdminScreen> {
   }
 
   Future<void> _yukle() async {
-    setState(() => _yukleniyor = true);
+    setState(() {
+      _yukleniyor = true;
+      _yuklemeHatasi = null;
+    });
     try {
       final firsatlar = await appState.firsatlariGetir();
       final kategoriler = await appState.kategorileriGetir();
@@ -75,7 +81,11 @@ class _AdminScreenState extends State<AdminScreen> {
       });
     } catch (e) {
       if (!mounted) return;
-      _mesaj(_hata(e));
+      if (_firsatlar.isEmpty) {
+        setState(() => _yuklemeHatasi = _hata(e));
+      } else {
+        _mesaj(_hata(e));
+      }
     } finally {
       if (mounted) setState(() => _yukleniyor = false);
     }
@@ -251,29 +261,40 @@ class _AdminScreenState extends State<AdminScreen> {
           ),
         ],
       ),
-      body: _yukleniyor
-          ? const Center(child: CircularProgressIndicator())
-          : ListView(
-              controller: _kaydirma,
-              padding: const EdgeInsets.all(16),
-              children: [
-                Text(
-                  'Fırsatlar (${_firsatlar.length})',
-                  style: Theme.of(context).textTheme.titleLarge,
-                ),
-                const SizedBox(height: 8),
-                for (final firsat in _firsatlar) _satir(firsat),
-                const Divider(height: 32),
-                Text(
-                  _duzenlenenId == null
-                      ? 'Yeni Fırsat Ekle'
-                      : 'Fırsatı Düzenle',
-                  style: Theme.of(context).textTheme.titleLarge,
-                ),
-                const SizedBox(height: 12),
-                _formAlani(),
-              ],
-            ),
+      body: ResponsiveBody(
+        maxWidth: 900,
+        child: _yukleniyor
+            ? const Center(child: CircularProgressIndicator())
+            : _yuklemeHatasi != null
+            ? EmptyState(
+                icon: Icons.cloud_off_rounded,
+                title: 'Fırsatlar yüklenemedi',
+                message: _yuklemeHatasi!,
+                actionLabel: 'Tekrar dene',
+                onAction: _yukle,
+              )
+            : ListView(
+                controller: _kaydirma,
+                padding: const EdgeInsets.all(16),
+                children: [
+                  Text(
+                    'Fırsatlar (${_firsatlar.length})',
+                    style: Theme.of(context).textTheme.titleLarge,
+                  ),
+                  const SizedBox(height: 8),
+                  for (final firsat in _firsatlar) _satir(firsat),
+                  const Divider(height: 32),
+                  Text(
+                    _duzenlenenId == null
+                        ? 'Yeni Fırsat Ekle'
+                        : 'Fırsatı Düzenle',
+                    style: Theme.of(context).textTheme.titleLarge,
+                  ),
+                  const SizedBox(height: 12),
+                  _formAlani(),
+                ],
+              ),
+      ),
     );
   }
 

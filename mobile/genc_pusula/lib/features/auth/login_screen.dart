@@ -29,7 +29,7 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   Future<void> _girisYap() async {
-    if (!_formKey.currentState!.validate()) return;
+    if (_yukleniyor || !_formKey.currentState!.validate()) return;
 
     setState(() => _yukleniyor = true);
     try {

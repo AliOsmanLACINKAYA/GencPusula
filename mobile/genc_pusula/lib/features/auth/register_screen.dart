@@ -31,7 +31,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
   }
 
   Future<void> _kayitOl() async {
-    if (!_formKey.currentState!.validate()) return;
+    if (_yukleniyor || !_formKey.currentState!.validate()) return;
 
     setState(() => _yukleniyor = true);
     try {

@@ -10,43 +10,64 @@ class NavigationShell extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final yonetici = appState.yoneticiMi;
+    final sekmeler = [
+      (Icons.explore_outlined, Icons.explore, 'Fırsatlar'),
+      (Icons.bookmark_border, Icons.bookmark, 'Kaydedilenler'),
+      (Icons.person_outline, Icons.person, 'Profil'),
+      if (appState.yoneticiMi)
+        (
+          Icons.admin_panel_settings_outlined,
+          Icons.admin_panel_settings,
+          'Yönetim',
+        ),
+    ];
+    final boyut = MediaQuery.sizeOf(context);
+    final genis = boyut.width >= 700 && boyut.height >= 600;
+    final index = navigationShell.currentIndex;
+
+    void git(int i) =>
+        navigationShell.goBranch(i, initialLocation: i == index);
 
     return Scaffold(
-      body: navigationShell,
-      bottomNavigationBar: NavigationBar(
-        labelBehavior: NavigationDestinationLabelBehavior.alwaysHide,
-        selectedIndex: navigationShell.currentIndex,
-        onDestinationSelected: (index) {
-          navigationShell.goBranch(
-            index,
-            initialLocation: index == navigationShell.currentIndex,
-          );
-        },
-        destinations: [
-          const NavigationDestination(
-            icon: Icon(Icons.explore_outlined),
-            selectedIcon: Icon(Icons.explore),
-            label: 'Fırsatlar',
-          ),
-          const NavigationDestination(
-            icon: Icon(Icons.bookmark_border),
-            selectedIcon: Icon(Icons.bookmark),
-            label: 'Kaydedilenler',
-          ),
-          const NavigationDestination(
-            icon: Icon(Icons.person_outline),
-            selectedIcon: Icon(Icons.person),
-            label: 'Profil',
-          ),
-          if (yonetici)
-            const NavigationDestination(
-              icon: Icon(Icons.admin_panel_settings_outlined),
-              selectedIcon: Icon(Icons.admin_panel_settings),
-              label: 'Yönetim',
+      body: genis
+          ? Row(
+              children: [
+                SafeArea(
+                  right: false,
+                  child: NavigationRail(
+                    selectedIndex: index,
+                    onDestinationSelected: git,
+                    labelType: NavigationRailLabelType.all,
+                    destinations: [
+                      for (final s in sekmeler)
+                        NavigationRailDestination(
+                          icon: Icon(s.$1),
+                          selectedIcon: Icon(s.$2),
+                          label: Text(s.$3),
+                        ),
+                    ],
+                  ),
+                ),
+                const VerticalDivider(width: 1),
+                Expanded(child: navigationShell),
+              ],
+            )
+          : navigationShell,
+      bottomNavigationBar: genis
+          ? null
+          : NavigationBar(
+              labelBehavior: NavigationDestinationLabelBehavior.alwaysHide,
+              selectedIndex: index,
+              onDestinationSelected: git,
+              destinations: [
+                for (final s in sekmeler)
+                  NavigationDestination(
+                    icon: Icon(s.$1),
+                    selectedIcon: Icon(s.$2),
+                    label: s.$3,
+                  ),
+              ],
             ),
-        ],
-      ),
     );
   }
 }

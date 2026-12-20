@@ -6,6 +6,7 @@ import '../../core/widgets/kayit_duzenleme.dart';
 import '../../core/theme/colors.dart';
 import '../../core/widgets/empty_state.dart';
 import '../../core/widgets/kategori_avatar.dart';
+import '../../core/widgets/responsive.dart';
 import '../../shared/models/kayitli_firsat.dart';
 
 class SavedScreen extends StatefulWidget {
@@ -131,7 +132,7 @@ class _SavedScreenState extends State<SavedScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text('Kaydedilenler')),
-      body: _govde(),
+      body: ResponsiveBody(maxWidth: 760, child: _govde()),
     );
   }
 

@@ -4,6 +4,7 @@ import '../../core/app_state.dart';
 import '../../core/theme/colors.dart';
 import '../../core/widgets/empty_state.dart';
 import '../../core/widgets/kategori_avatar.dart';
+import '../../core/widgets/responsive.dart';
 import '../../core/widgets/text_field.dart';
 import '../../shared/models/profil.dart';
 
@@ -286,7 +287,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           ),
         ],
       ),
-      body: _govde(),
+      body: ResponsiveBody(maxWidth: 720, child: _govde()),
     );
   }
 
