@@ -2,11 +2,11 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
-import 'app.dart';
-import 'core/app_state.dart';
+import 'uygulama.dart';
+import 'cekirdek/durum/uygulama_durumu.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
-  unawaited(appState.baslat());
-  runApp(const GencPusulaApp());
+  unawaited(uygulamaDurumu.baslat());
+  runApp(const GencPusulaUygulamasi());
 }

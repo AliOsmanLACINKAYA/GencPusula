@@ -1,0 +1,13 @@
+String? epostaDogrula(String? value) {
+  final email = value?.trim() ?? '';
+  if (email.isEmpty) return 'E-posta gerekli';
+  final regex = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$');
+  if (!regex.hasMatch(email)) return 'Geçerli bir e-posta gir';
+  return null;
+}
+
+String? parolaDogrula(String? value) {
+  if (value == null || value.isEmpty) return 'Parola gerekli';
+  if (value.length < 6) return 'Parola en az 6 karakter olmalı';
+  return null;
+}
