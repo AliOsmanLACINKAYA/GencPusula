@@ -56,6 +56,11 @@ namespace GencPusula.Web.Pages.Yonetim
                 {
                     firsat.OnayDurumu = durum;
                     await _db.SaveChangesAsync();
+
+                    if (TempData != null)
+                    {
+                        TempData["BasariMesaji"] = $"\"{firsat.Baslik}\" ilanının onay durumu \"{durum}\" olarak güncellendi.";
+                    }
                 }
             }
 

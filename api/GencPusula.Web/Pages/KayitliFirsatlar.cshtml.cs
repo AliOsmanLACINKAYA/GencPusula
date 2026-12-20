@@ -85,10 +85,10 @@ namespace GencPusula.Web.Pages
 
             if (!string.IsNullOrWhiteSpace(Arama))
             {
-                var aranan = Arama.Trim().ToLower();
+                var aranan = ApplicationDbContext.AramaNormalle(Arama);
                 sorgu = sorgu.Where(b =>
-                    b.Firsat!.Baslik.ToLower().Contains(aranan) ||
-                    b.Firsat!.Sehir.ToLower().Contains(aranan));
+                    ApplicationDbContext.Translate(b.Firsat!.Baslik, ApplicationDbContext.TurkceKarakterler, ApplicationDbContext.AsciiKarsiliklar).ToLower().Contains(aranan) ||
+                    ApplicationDbContext.Translate(b.Firsat!.Sehir, ApplicationDbContext.TurkceKarakterler, ApplicationDbContext.AsciiKarsiliklar).ToLower().Contains(aranan));
             }
 
             if (Siralama == "sonBasvuru")

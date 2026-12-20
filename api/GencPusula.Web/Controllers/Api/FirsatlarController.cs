@@ -78,34 +78,29 @@ public class FirsatlarController : ControllerBase
         sayfa = Math.Max(1, sayfa);
         sayfaBoyutu = Math.Clamp(sayfaBoyutu, 1, 50);
 
-        const string turkce = "ıİşŞğĞüÜöÖçÇ";
-        const string ascii = "iissgguuoocc";
-
         var sorgu = _db.Firsatlar.AsNoTracking().AsQueryable().OnayDurumunaGore(YoneticiMi, onayDurumu);
 
         if (!string.IsNullOrWhiteSpace(kategori))
         {
-            var kategoriAranan = $"%{kategori.Trim()}%";
-            sorgu = sorgu.Where(f => EF.Functions.ILike(
-                ApplicationDbContext.Translate(f.FirsatTuru, turkce, ascii),
-                ApplicationDbContext.Translate(kategoriAranan, turkce, ascii)));
+            var kategoriAranan = ApplicationDbContext.AramaNormalle(kategori);
+            sorgu = sorgu.Where(f =>
+                ApplicationDbContext.Translate(f.FirsatTuru, ApplicationDbContext.TurkceKarakterler, ApplicationDbContext.AsciiKarsiliklar).ToLower().Contains(kategoriAranan));
         }
 
         if (!string.IsNullOrWhiteSpace(sehir))
         {
-            var sehirAranan = $"%{sehir.Trim()}%";
-            sorgu = sorgu.Where(f => EF.Functions.ILike(
-                ApplicationDbContext.Translate(f.Sehir, turkce, ascii),
-                ApplicationDbContext.Translate(sehirAranan, turkce, ascii)));
+            var sehirAranan = ApplicationDbContext.AramaNormalle(sehir);
+            sorgu = sorgu.Where(f =>
+                ApplicationDbContext.Translate(f.Sehir, ApplicationDbContext.TurkceKarakterler, ApplicationDbContext.AsciiKarsiliklar).ToLower().Contains(sehirAranan));
         }
 
         if (!string.IsNullOrWhiteSpace(arama))
         {
-            var aranan = arama.Trim().ToLower();
+            var aranan = ApplicationDbContext.AramaNormalle(arama);
             sorgu = sorgu.Where(f =>
-                f.Baslik.ToLower().Contains(aranan) ||
-                f.Aciklama.ToLower().Contains(aranan) ||
-                f.Sehir.ToLower().Contains(aranan));
+                ApplicationDbContext.Translate(f.Baslik, ApplicationDbContext.TurkceKarakterler, ApplicationDbContext.AsciiKarsiliklar).ToLower().Contains(aranan) ||
+                ApplicationDbContext.Translate(f.Aciklama, ApplicationDbContext.TurkceKarakterler, ApplicationDbContext.AsciiKarsiliklar).ToLower().Contains(aranan) ||
+                ApplicationDbContext.Translate(f.Sehir, ApplicationDbContext.TurkceKarakterler, ApplicationDbContext.AsciiKarsiliklar).ToLower().Contains(aranan));
         }
 
         var toplamKayit = await sorgu.CountAsync();

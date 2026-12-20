@@ -7,14 +7,17 @@
 
 @if (Model.SeciliFirsat == null)
 {
-    <div class="alert alert-warning mt-4">
-        Aradığınız fırsat ilanı bulunamadı veya yayından kaldırılmış.
+    <div class="card shadow-sm border-0 bg-light text-center py-5">
+        <div class="card-body">
+            <h5 class="fw-bold mb-2">Fırsat İlanı Bulunamadı</h5>
+            <p class="text-muted mb-3">Aradığınız fırsat ilanı bulunamadı veya yayından kaldırılmış.</p>
+            <a asp-page="/Firsatlar" class="btn btn-dark btn-sm">Fırsat Listesine Dön</a>
+        </div>
     </div>
-    <a asp-page="/Firsatlar" class="btn btn-secondary">Fırsat Listesine Dön</a>
 }
 else
 {
-    var guncellik = GuncellikDurumu.Hesapla(Model.SeciliFirsat?.SonKontrolTarihi);
+    var guncellik = GuncellikDurumu.Hesapla(Model.SeciliFirsat.SonKontrolTarihi);
     var yoneticiMi = User.IsInRole(Roller.Yonetici);
     var kullaniciGirisYaptiMi = User.Identity?.IsAuthenticated == true && !yoneticiMi;
     var yoneticiEksikIlanVarMi = yoneticiMi && Model.UygunlukSonucu != null && Model.UygunlukSonucu.IlanUyarilari.Count > 0;
@@ -22,53 +25,73 @@ else
     var gosterilecekDurum = yoneticiEksikIlanVarMi ? "BilgiEksik" : Model.UygunlukSonucu?.Durum;
     var uygunlukGorunumu = UygunlukGorunumu.Olustur(gosterilecekDurum);
 
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 border-bottom pb-2 mb-4">
+        <div>
+            <h2 class="fw-bold mb-0">Fırsat Detayı</h2>
+            <p class="text-muted mb-0">İlan açıklaması, başvuru şartları ve hazırlık adımları.</p>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+            @if (yoneticiMi)
+            {
+                <a asp-page="/Yonetim/FirsatDuzenle" asp-route-id="@Model.SeciliFirsat.Id" class="btn btn-dark btn-sm">
+                    Bu İlanı Düzenle
+                </a>
+            }
+            <a asp-page="/Firsatlar" class="btn btn-outline-secondary btn-sm">Fırsat Listesine Dön</a>
+        </div>
+    </div>
+
     @if (TempData["BasariMesaji"] != null)
     {
-        <div class="alert alert-success alert-dismissible fade show mt-3" role="alert">
+        <div class="alert alert-success alert-dismissible fade show" role="alert">
             @TempData["BasariMesaji"]
-            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Kapat"></button>
         </div>
     }
 
     @if (TempData["BilgiMesaji"] != null)
     {
-        <div class="alert alert-secondary alert-dismissible fade show mt-3" role="alert">
+        <div class="alert alert-secondary alert-dismissible fade show" role="alert">
             @TempData["BilgiMesaji"]
-            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Kapat"></button>
         </div>
     }
 
     @if (TempData["UyariMesaji"] != null)
     {
-        <div class="alert alert-warning alert-dismissible fade show mt-3" role="alert">
+        <div class="alert alert-warning alert-dismissible fade show" role="alert">
             @TempData["UyariMesaji"]
-            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Kapat"></button>
         </div>
     }
 
-    <div class="card shadow-sm mt-3">
-        <div class="card-header bg-white d-flex justify-content-between align-items-center py-3">
-            <div>
-                <span class="badge bg-dark me-2">@Model.SeciliFirsat!.FirsatTuru</span>
-                <span class="badge @guncellik.Sinif me-2">@guncellik.Etiket</span>
+    <div class="card shadow-sm">
+        <div class="card-header bg-white d-flex flex-wrap justify-content-between align-items-center gap-2 py-3">
+            <div class="d-flex flex-wrap align-items-center gap-2">
+                <span class="badge bg-dark">@Model.SeciliFirsat.FirsatTuru</span>
+                @if (yoneticiMi)
+                {
+                    <span class="badge @OnayDurumlari.RozetSinifiGetir(Model.SeciliFirsat.OnayDurumu)">@Model.SeciliFirsat.OnayDurumu</span>
+                }
+                <span class="badge @guncellik.Sinif">@guncellik.Etiket</span>
                 @if (uygunlukGosterilsinMi)
                 {
-                    <span class="badge @uygunlukGorunumu.RozetSinifi me-2">@uygunlukGorunumu.Etiket</span>
+                    <span class="badge @uygunlukGorunumu.RozetSinifi">@uygunlukGorunumu.Etiket</span>
                 }
                 @if (Model.KayitliMi && !string.IsNullOrWhiteSpace(Model.MevcutBasvuruDurumu))
                 {
-                    <span class="badge @BasvuruDurumlari.RozetSinifiGetir(Model.MevcutBasvuruDurumu) me-2">@Model.MevcutBasvuruDurumu</span>
+                    <span class="badge @BasvuruDurumlari.RozetSinifiGetir(Model.MevcutBasvuruDurumu)">@Model.MevcutBasvuruDurumu</span>
                 }
-                <span class="text-muted">@Model.SeciliFirsat.Sehir</span>
+                <span class="text-muted small">@Model.SeciliFirsat.Sehir</span>
             </div>
-            <div class="text-end">
+            <div class="text-md-end">
                 <div class="text-danger fw-bold small">
                     Son Başvuru Tarihi: @Model.SeciliFirsat.SonBasvuruTarihi.ToString("dd.MM.yyyy")
                 </div>
                 @if (yoneticiMi)
                 {
                     <div class="text-muted small">
-                        Son Kontrol Tarihi: @(Model.SeciliFirsat.SonKontrolTarihi.HasValue ? Model.SeciliFirsat.SonKontrolTarihi.Value.ToString("dd.MM.yyyy") : "Belirtilmedi")
+                        Son Kontrol: @(Model.SeciliFirsat.SonKontrolTarihi.HasValue ? Model.SeciliFirsat.SonKontrolTarihi.Value.ToString("dd.MM.yyyy") : "Belirtilmedi")
                     </div>
                 }
             </div>
@@ -133,59 +156,47 @@ else
             }
 
             <div class="p-3 bg-light rounded border mt-4">
-                <div class="row align-items-center">
-                    <div class="col-md-8">
-                        <div class="mb-1">
-                            <strong>Kaynak Bağlantısı:</strong>
-                            @if (!string.IsNullOrWhiteSpace(Model.SeciliFirsat.KaynakBaglantisi))
-                            {
-                                <a href="@Model.SeciliFirsat.KaynakBaglantisi" target="_blank" rel="noopener noreferrer" class="text-break">
-                                    @Model.SeciliFirsat.KaynakBaglantisi
-                                </a>
-                            }
-                            else
-                            {
-                                <span class="text-muted">Kaynak bağlantısı belirtilmemiş.</span>
-                            }
-                        </div>
-                        @if (yoneticiMi)
-                        {
-                            <div>
-                                <strong>Son Kontrol Tarihi:</strong>
-                                <span>@(Model.SeciliFirsat.SonKontrolTarihi.HasValue ? Model.SeciliFirsat.SonKontrolTarihi.Value.ToString("dd.MM.yyyy") : "Belirtilmedi")</span>
-                            </div>
-                        }
-                        <div class="p-3 bg-light rounded border mt-3">
-                            <h6 class="fw-bold border-bottom pb-2 mb-3">Başvuru Şartları</h6>
-                            <div class="row g-2 small">
-                                <div class="col-md-6">
-                                    <strong>Bölüm Şartı:</strong>
-                                    <span>@(string.IsNullOrWhiteSpace(Model.SeciliFirsat.GerekliBolum) ? "İlanda belirtilmemiş" : Model.SeciliFirsat.GerekliBolum)</span>
-                                </div>
-                                <div class="col-md-6">
-                                    <strong>Sınıf Şartı:</strong>
-                                    <span>@(string.IsNullOrWhiteSpace(Model.SeciliFirsat.GerekliSinif) ? "İlanda belirtilmemiş" : Model.SeciliFirsat.GerekliSinif)</span>
-                                </div>
-                                <div class="col-md-6">
-                                    <strong>Minimum Not Ortalaması (AGNO):</strong>
-                                    <span>@(Model.SeciliFirsat.MinNotOrtalamasi.HasValue ? Model.SeciliFirsat.MinNotOrtalamasi.Value.ToString("0.00") : "İlanda belirtilmemiş")</span>
-                                </div>
-                                <div class="col-md-6">
-                                    <strong>Yabancı Dil Şartı:</strong>
-                                    <span>@(string.IsNullOrWhiteSpace(Model.SeciliFirsat.GerekliDilSeviyesi) ? "İlanda belirtilmemiş" : Model.SeciliFirsat.GerekliDilSeviyesi)</span>
-                                </div>
-                            </div>
-                        </div>
+                <h6 class="fw-bold border-bottom pb-2 mb-3">Başvuru Şartları</h6>
+                <div class="row g-2 small">
+                    <div class="col-md-6">
+                        <strong>Bölüm Şartı:</strong>
+                        <span>@(string.IsNullOrWhiteSpace(Model.SeciliFirsat.GerekliBolum) ? "İlanda belirtilmemiş" : Model.SeciliFirsat.GerekliBolum)</span>
                     </div>
-                    <div class="col-md-4 text-md-end mt-3 mt-md-0">
-                        @if (!string.IsNullOrWhiteSpace(Model.SeciliFirsat.KaynakBaglantisi))
-                        {
-                            <a href="@Model.SeciliFirsat.KaynakBaglantisi" target="_blank" rel="noopener noreferrer" class="btn btn-dark btn-sm">
-                                Resmi Kaynağı Aç
-                            </a>
-                        }
+                    <div class="col-md-6">
+                        <strong>Sınıf Şartı:</strong>
+                        <span>@(string.IsNullOrWhiteSpace(Model.SeciliFirsat.GerekliSinif) ? "İlanda belirtilmemiş" : Model.SeciliFirsat.GerekliSinif)</span>
+                    </div>
+                    <div class="col-md-6">
+                        <strong>Minimum Not Ortalaması (AGNO):</strong>
+                        <span>@(Model.SeciliFirsat.MinNotOrtalamasi.HasValue ? Model.SeciliFirsat.MinNotOrtalamasi.Value.ToString("0.00") : "İlanda belirtilmemiş")</span>
+                    </div>
+                    <div class="col-md-6">
+                        <strong>Yabancı Dil Şartı:</strong>
+                        <span>@(string.IsNullOrWhiteSpace(Model.SeciliFirsat.GerekliDilSeviyesi) ? "İlanda belirtilmemiş" : Model.SeciliFirsat.GerekliDilSeviyesi)</span>
                     </div>
                 </div>
+            </div>
+
+            <div class="p-3 bg-light rounded border mt-3 d-flex flex-wrap justify-content-between align-items-center gap-3">
+                <div class="small">
+                    <strong>Kaynak Bağlantısı:</strong>
+                    @if (!string.IsNullOrWhiteSpace(Model.SeciliFirsat.KaynakBaglantisi))
+                    {
+                        <a href="@Model.SeciliFirsat.KaynakBaglantisi" target="_blank" rel="noopener noreferrer" class="text-break">
+                            @Model.SeciliFirsat.KaynakBaglantisi
+                        </a>
+                    }
+                    else
+                    {
+                        <span class="text-muted">Kaynak bağlantısı belirtilmemiş.</span>
+                    }
+                </div>
+                @if (!string.IsNullOrWhiteSpace(Model.SeciliFirsat.KaynakBaglantisi))
+                {
+                    <a href="@Model.SeciliFirsat.KaynakBaglantisi" target="_blank" rel="noopener noreferrer" class="btn btn-dark btn-sm">
+                        Resmi Kaynağı Aç
+                    </a>
+                }
             </div>
 
             @if (Model.KontrolMaddeleri.Count > 0)
@@ -244,7 +255,7 @@ else
         </div>
 
         <div class="card-footer bg-light d-flex flex-wrap justify-content-between align-items-center gap-2 py-3">
-            <a asp-page="/Firsatlar" class="btn btn-outline-secondary">← Listeye Geri Dön</a>
+            <a asp-page="/Firsatlar" class="btn btn-outline-secondary btn-sm">← Listeye Geri Dön</a>
             <div class="d-flex flex-wrap align-items-center gap-2">
                 @if (User.Identity?.IsAuthenticated == true)
                 {
@@ -280,13 +291,6 @@ else
                 {
                     <a asp-area="Identity" asp-page="/Account/Login" asp-route-returnUrl="@Url.Page("/FirsatDetay", new { id = Model.SeciliFirsat.Id })" class="btn btn-outline-dark btn-sm">
                         Kaydetmek için Giriş Yap
-                    </a>
-                }
-
-                @if (yoneticiMi)
-                {
-                    <a asp-page="/Yonetim/FirsatDuzenle" asp-route-id="@Model.SeciliFirsat.Id" class="btn btn-outline-primary btn-sm">
-                        Bu İlanı Düzenle
                     </a>
                 }
             </div>
