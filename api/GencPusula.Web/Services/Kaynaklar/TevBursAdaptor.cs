@@ -4,9 +4,7 @@ using GencPusula.Web.Models;
 
 namespace GencPusula.Web.Services.Kaynaklar;
 
-// TEV duyurulari: liste sayfasindaki duyuru/tr/<id>/<slug> baglantilari.
-// Detayda basvuru tarih araligi metin icinde ("14 Eylül-8 Ekim 2026") yer alir.
-public class TevAdaptor : IKaynakAdaptor
+public class TevBursAdaptor : IKaynakAdaptor
 {
     public const string ListeUrl = "https://www.tev.org.tr/duyurular";
 
@@ -17,7 +15,7 @@ public class TevAdaptor : IKaynakAdaptor
         new("<title>(.*?)</title>", RegexOptions.Singleline | RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
     private static readonly Regex TarihAraligiRegex = new(
-        @"\d{1,2}\s+(?:Ocak|Şubat|Mart|Nisan|Mayıs|Haziran|Temmuz|Ağustos|Eylül|Ekim|Kasım|Aralık)\s*-\s*(?<gun>\d{1,2})\s+(?<ay>Ocak|Şubat|Mart|Nisan|Mayıs|Haziran|Temmuz|Ağustos|Eylül|Ekim|Kasım|Aralık)\s+(?<yil>\d{4})",
+        @"(?:\d{1,2}\s+(?:Ocak|Şubat|Mart|Nisan|Mayıs|Haziran|Temmuz|Ağustos|Eylül|Ekim|Kasım|Aralık)\s*-\s*)?(?<gun>\d{1,2})\s+(?<ay>Ocak|Şubat|Mart|Nisan|Mayıs|Haziran|Temmuz|Ağustos|Eylül|Ekim|Kasım|Aralık)\s+(?<yil>\d{4})",
         RegexOptions.Compiled);
 
     public async Task<List<Firsat>> CekAsync(HttpClient http)
@@ -50,7 +48,6 @@ public class TevAdaptor : IKaynakAdaptor
         };
     }
 
-    // Basliktaki seviye veya metindeki "1. sinif, 2. sinif" deseni; yoksa Lisans varsayimi.
     public static string? SinifCikar(string baslik, string metin)
     {
         var yuksekLisans = baslik.Contains("Yüksek Lisans");
@@ -67,7 +64,6 @@ public class TevAdaptor : IKaynakAdaptor
         return siniflar.Count > 0 ? string.Join(", ", siniflar) : "Lisans";
     }
 
-    // "14 Eylül-8 Ekim 2026" -> 2026-10-08 (aralik yoksa tek tarih de kabul edilir)
     public static DateTime? BitisTarihiParse(string metin)
     {
         var m = TarihAraligiRegex.Match(metin);

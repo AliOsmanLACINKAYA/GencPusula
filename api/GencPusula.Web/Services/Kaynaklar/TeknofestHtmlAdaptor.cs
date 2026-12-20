@@ -56,7 +56,7 @@ public class TeknofestHtmlAdaptor : IKaynakAdaptor
                 CultureInfo.GetCultureInfo("tr-TR"), DateTimeStyles.None, out var tarih))
             return null;
 
-        if (tarih.Date <= DateTime.Today) return null;
+        if (tarih.Date < DateTime.UtcNow.Date) return null;
 
         var baslik = KaynakYardimci.HtmlTemizle(BaslikRegex.Match(html).Groups[1].Value)
             .Replace("| TEKNOFEST", "").Trim();
@@ -65,7 +65,6 @@ public class TeknofestHtmlAdaptor : IKaynakAdaptor
         var aciklama = KaynakYardimci.HtmlTemizle(AciklamaRegex.Match(html).Groups[1].Value);
         if (aciklama.Length < 120)
         {
-            // Meta aciklama kisa ise govdedeki takvim bolumunu ekle.
             var metin = KaynakYardimci.HtmlTemizle(html);
             var i = metin.LastIndexOf("Yarışma Takvimi", StringComparison.Ordinal);
             if (i >= 0) aciklama = KaynakYardimci.Kisalt(aciklama + " " + metin[i..], 700);

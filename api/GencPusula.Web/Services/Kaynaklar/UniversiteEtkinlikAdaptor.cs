@@ -4,9 +4,7 @@ using GencPusula.Web.Models;
 
 namespace GencPusula.Web.Services.Kaynaklar;
 
-// Universite etkinlik sayfalari: liste sayfasindaki detay baglantilari cekilir,
-// baslik <title>'dan, tarih detay metnindeki ilk DD.MM.YYYY deseninden alinir.
-public class EtkinlikUniAdaptor(
+public class UniversiteEtkinlikAdaptor(
     string listeUrl,
     Regex baglantiRegex,
     string sehir,
@@ -68,12 +66,12 @@ public class EtkinlikUniAdaptor(
         return null;
     }
 
-    public static readonly EtkinlikUniAdaptor Hacettepe = new(
+    public static readonly UniversiteEtkinlikAdaptor Hacettepe = new(
         "https://etkinlikler.hacettepe.edu.tr/",
         new Regex("href=\"(/tr/(?!menu/|etkinlikler/)[^\"]+-\\d+)\"", RegexOptions.Compiled),
         "Ankara", tabanUrl: "https://etkinlikler.hacettepe.edu.tr");
 
-    public static readonly EtkinlikUniAdaptor Marmara = new(
+    public static readonly UniversiteEtkinlikAdaptor Marmara = new(
         "https://www.marmara.edu.tr/allevents",
         new Regex("href=\"(/event/[^\"]+)\"", RegexOptions.Compiled),
         "İstanbul", tabanUrl: "https://www.marmara.edu.tr");

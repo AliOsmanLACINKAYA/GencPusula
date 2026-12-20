@@ -4,9 +4,7 @@ using GencPusula.Web.Models;
 
 namespace GencPusula.Web.Services.Kaynaklar;
 
-// Bursa Buyuksehir Belediyesi etkinlikleri: ana sayfadaki /etkinlik/<slug> baglantilari,
-// detayda baslik + tarih araligi ("11.12.2026 - 15.12.2026") metin icinde yer alir.
-public class BursaAdaptor : IKaynakAdaptor
+public class BursaBelediyeAdaptor : IKaynakAdaptor
 {
     public const string ListeUrl = "https://www.bursa.bel.tr/";
 
