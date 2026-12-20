@@ -94,7 +94,6 @@ public class AuthController : ControllerBase
     {
         var roller = await _userManager.GetRolesAsync(kullanici);
 
-        // Hafta 1'de rol atanmadan açılmış eski hesaplar için.
         if (roller.Count == 0)
         {
             await _userManager.AddToRoleAsync(kullanici, Roller.Kullanici);
@@ -140,6 +139,7 @@ public class RegisterIstegi
 {
     [Required(ErrorMessage = "E-posta zorunludur.")]
     [EmailAddress(ErrorMessage = "Geçerli bir e-posta adresi giriniz.")]
+    [MaxLength(256, ErrorMessage = "E-posta en fazla 256 karakter olabilir.")]
     public string Email { get; set; } = string.Empty;
 
     [Required(ErrorMessage = "Parola zorunludur.")]
@@ -151,6 +151,7 @@ public class LoginIstegi
 {
     [Required(ErrorMessage = "E-posta zorunludur.")]
     [EmailAddress(ErrorMessage = "Geçerli bir e-posta adresi giriniz.")]
+    [MaxLength(256, ErrorMessage = "E-posta en fazla 256 karakter olabilir.")]
     public string Email { get; set; } = string.Empty;
 
     [Required(ErrorMessage = "Parola zorunludur.")]

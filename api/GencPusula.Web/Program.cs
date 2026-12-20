@@ -1,16 +1,19 @@
 using System.Text;
 using GencPusula.Web.Data;
+using GencPusula.Web.Data.Seed;
 using GencPusula.Web.Models;
+using GencPusula.Web.Services;
+using GencPusula.Web.Services.Kaynaklar;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.FileProviders;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi;
-using GencPusula.Web.Data.Seed;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// --- Veritabanı ---
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
 if (string.IsNullOrWhiteSpace(connectionString))
 {
@@ -21,7 +24,6 @@ if (string.IsNullOrWhiteSpace(connectionString))
 builder.Services.AddDbContext<ApplicationDbContext>(options => options.UseNpgsql(connectionString));
 builder.Services.AddDatabaseDeveloperPageExceptionFilter();
 
-// --- Identity ---
 builder.Services.AddDefaultIdentity<IdentityUser>(options =>
     {
         options.SignIn.RequireConfirmedAccount = false;
@@ -33,24 +35,34 @@ builder.Services.AddDefaultIdentity<IdentityUser>(options =>
     })
     .AddRoles<IdentityRole>()
     .AddEntityFrameworkStores<ApplicationDbContext>()
-    .AddErrorDescriber<GencPusula.Web.Services.TurkceIdentityErrorDescriber>();
+    .AddErrorDescriber<TurkceIdentityErrorDescriber>();
 builder.Services.ConfigureApplicationCookie(options =>
 {
     options.AccessDeniedPath = "/ErisimReddedildi";
-    options.Events.OnRedirectToAccessDenied = context =>
+    options.Events.OnRedirectToAccessDenied = async context =>
     {
         if (context.Request.Path.StartsWithSegments("/api"))
         {
-            context.Response.StatusCode = StatusCodes.Status403Forbidden;
-            return Task.CompletedTask;
+            if (!context.Response.HasStarted)
+                await JsonYazAsync(context.Response, 403, "Yasak", "Bu işlem için yetkiniz yok.");
+            return;
         }
 
         context.Response.Redirect(options.AccessDeniedPath);
-        return Task.CompletedTask;
+    };
+    options.Events.OnRedirectToLogin = async context =>
+    {
+        if (context.Request.Path.StartsWithSegments("/api"))
+        {
+            if (!context.Response.HasStarted)
+                await JsonYazAsync(context.Response, 401, "Yetkisiz", "Bu isteği yapmak için giriş yapmalısınız.");
+            return;
+        }
+
+        context.Response.Redirect(context.RedirectUri);
     };
 });
 
-// --- JWT ---
 var jwtKey = builder.Configuration["Jwt:Key"];
 if (string.IsNullOrWhiteSpace(jwtKey) || jwtKey.Length < 32)
 {
@@ -81,15 +93,10 @@ builder.Services.AddAuthentication()
             OnChallenge = async context =>
             {
                 context.HandleResponse();
-                context.Response.StatusCode = 401;
-                context.Response.ContentType = "application/json; charset=utf-8";
-
-                await context.Response.WriteAsJsonAsync(new
-                {
-                    kod = "Yetkisiz",
-                    mesaj = "Bu isteği yapmak için giriş yapmalısınız."
-                });
-            }
+                await JsonYazAsync(context.Response, 401, "Yetkisiz", "Bu isteği yapmak için giriş yapmalısınız.");
+            },
+            OnForbidden = context =>
+                JsonYazAsync(context.Response, 403, "Yasak", "Bu işlem için yetkiniz yok.")
         };
     });
 
@@ -114,6 +121,7 @@ builder.Services.AddRazorPages()
     .AddMvcOptions(options =>
     {
         var mesajlar = options.ModelBindingMessageProvider;
+        options.ModelBinderProviders.Insert(0, new TrDateModelBinderProvider());
         mesajlar.SetValueIsInvalidAccessor(deger => $"'{deger}' değeri geçersiz.");
         mesajlar.SetValueMustNotBeNullAccessor(_ => "Bu alan boş bırakılamaz.");
         mesajlar.SetAttemptedValueIsInvalidAccessor((deger, alan) => $"'{deger}' değeri '{alan}' alanı için geçerli değil.");
@@ -124,13 +132,11 @@ builder.Services.AddRazorPages()
         mesajlar.SetValueMustBeANumberAccessor(alan => $"'{alan}' alanı sayısal bir değer olmalıdır.");
         mesajlar.SetNonPropertyValueMustBeANumberAccessor(() => "Bu alan sayısal bir değer olmalıdır.");
     });
-builder.Services.AddScoped<GencPusula.Web.Services.ProfilKayitServisi>();
 builder.Services.AddHttpClient();
-builder.Services.AddScoped<GencPusula.Web.Services.KaynakImportServisi>();
+builder.Services.AddScoped<KaynakImportServisi>();
 
 var app = builder.Build();
 
-// --- Roller ve başlangıç verileri ---
 using (var scope = app.Services.CreateScope())
 {
     var rolYoneticisi = scope.ServiceProvider.GetRequiredService<RoleManager<IdentityRole>>();
@@ -143,8 +149,6 @@ using (var scope = app.Services.CreateScope())
 
     var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
     await KategoriSeeder.CalistirAsync(db);
-    await FirsatSeeder.CalistirAsync(db);
-    await KontrolListesiSeeder.CalistirAsync(db);
 
     var adminEmail = builder.Configuration["Seed:AdminEmail"];
     var adminPassword = builder.Configuration["Seed:AdminPassword"];
@@ -181,7 +185,6 @@ using (var scope = app.Services.CreateScope())
     }
 }
 
-// --- Ara katmanlar ---
 if (app.Environment.IsDevelopment())
 {
     app.UseMigrationsEndPoint();
@@ -193,6 +196,13 @@ else
 }
 
 app.UseHttpsRedirection();
+var uploadsKlasoru = Path.Combine(app.Environment.WebRootPath, "uploads");
+Directory.CreateDirectory(uploadsKlasoru);
+app.UseStaticFiles(new StaticFileOptions
+{
+    FileProvider = new PhysicalFileProvider(uploadsKlasoru),
+    RequestPath = "/uploads"
+});
 app.UseSwagger();
 app.UseSwaggerUI();
 app.UseRouting();
@@ -200,9 +210,26 @@ app.UseRouting();
 app.UseAuthentication();
 app.UseAuthorization();
 
+app.MapGet("/Privacy", () => Results.Redirect("/Gizlilik", permanent: true));
+app.MapGet("/Yonetim/FirsatDuzenle/{id:int}", (int id) =>
+        Results.Redirect($"/FirsatDetay/{id}?Duzenle=true"))
+    .RequireAuthorization(politika => politika.RequireRole(Roller.Yonetici));
+app.MapGet("/Yonetim/FirsatOnay", () => Results.Redirect("/Yonetim/Firsatlar"))
+    .RequireAuthorization(politika => politika.RequireRole(Roller.Yonetici));
+app.MapGet("/KontrolListesi/{firsatId:int}", (int firsatId) =>
+        Results.Redirect($"/FirsatDetay/{firsatId}#kontrol-listesi"))
+    .RequireAuthorization();
+
 app.MapStaticAssets();
 app.MapControllers();
 app.MapRazorPages()
    .WithStaticAssets();
 
 app.Run();
+
+static Task JsonYazAsync(HttpResponse response, int durum, string kod, string mesaj)
+{
+    response.StatusCode = durum;
+    response.ContentType = "application/json; charset=utf-8";
+    return response.WriteAsJsonAsync(new { kod, mesaj });
+}
