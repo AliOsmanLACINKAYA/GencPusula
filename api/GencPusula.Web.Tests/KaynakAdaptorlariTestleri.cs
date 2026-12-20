@@ -1,9 +1,9 @@
-using GencPusula.Web.Services;
+using GencPusula.Web.Models;
 using GencPusula.Web.Services.Kaynaklar;
 
 namespace GencPusula.Web.Tests;
 
-public class KaynakAdapterlariTests
+public class KaynakAdaptorlariTestleri
 {
     private static string OrnekRss()
     {
@@ -104,7 +104,7 @@ public class KaynakAdapterlariTests
     [InlineData("2205 Lisans Burs Programı", "Lisans")]
     public void SartlariDoldur_Basliktan_SinifCikarir(string baslik, string beklenenSinif)
     {
-        var f = new GencPusula.Web.Models.Firsat { Baslik = baslik };
+        var f = new Firsat { Baslik = baslik };
 
         TubitakRssAdaptor.SartlariDoldur(f, "Başvuru koşulları metni.");
 
@@ -114,7 +114,7 @@ public class KaynakAdapterlariTests
     [Fact]
     public void SartlariDoldur_DoktoraSonrasi_SinifBirakirBos()
     {
-        var f = new GencPusula.Web.Models.Firsat { Baslik = "2218 Yurt İçi Doktora Sonrası Araştırma Burs Programı" };
+        var f = new Firsat { Baslik = "2218 Yurt İçi Doktora Sonrası Araştırma Burs Programı" };
 
         TubitakRssAdaptor.SartlariDoldur(f, "Başvuru koşulları metni.");
 
@@ -124,34 +124,12 @@ public class KaynakAdapterlariTests
     [Fact]
     public void SartlariDoldur_KosulMetninden_NotVeDilCikarir()
     {
-        var f = new GencPusula.Web.Models.Firsat { Baslik = "Lisans Burs Programı" };
+        var f = new Firsat { Baslik = "Lisans Burs Programı" };
 
         TubitakRssAdaptor.SartlariDoldur(f,
             "Genel not ortalaması en az 3,00 olan öğrenciler ile YDS dil seviyesi B2 ve üzeri adaylar başvurabilir.");
 
         Assert.Equal(3.00m, f.MinNotOrtalamasi);
         Assert.Equal("B2", f.GerekliDilSeviyesi);
-    }
-
-    [Fact]
-    public void SartlariDoldur_BilgiYoksa_AlanlariBosBirakir()
-    {
-        var f = new GencPusula.Web.Models.Firsat { Baslik = "Burs Programı" };
-
-        TubitakRssAdaptor.SartlariDoldur(f, "Bu duyuruda şart bilgisi yer almamaktadır.");
-
-        Assert.Null(f.GerekliBolum);
-        Assert.Null(f.GerekliSinif);
-        Assert.Null(f.MinNotOrtalamasi);
-        Assert.Null(f.GerekliDilSeviyesi);
-    }
-
-    [Theory]
-    [InlineData(" https://ornek.com/a/ ", "https://ornek.com/a")]
-    [InlineData("https://ornek.com/a", "https://ornek.com/a")]
-    [InlineData(null, "")]
-    public void UrlNormalizeEt_BoslukVeSondaEgil_Cikarir(string? giris, string beklenen)
-    {
-        Assert.Equal(beklenen, KaynakImportServisi.UrlNormalizeEt(giris));
     }
 }

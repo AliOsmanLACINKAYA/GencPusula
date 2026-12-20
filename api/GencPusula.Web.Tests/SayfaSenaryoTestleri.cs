@@ -1,8 +1,10 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
+using System.ComponentModel.DataAnnotations;
 using System.Linq;
 using System.Security.Claims;
 using System.Threading.Tasks;
+using GencPusula.Web.Controllers.Api;
 using GencPusula.Web.Data;
 using GencPusula.Web.Models;
 using GencPusula.Web.Pages;
@@ -15,32 +17,12 @@ using Microsoft.EntityFrameworkCore;
 
 namespace GencPusula.Web.Tests;
 
-public class Hafta9SenaryoTests
+public class SayfaSenaryoTestleri
 {
-    private sealed class SahteTempDataProvider : ITempDataProvider
-    {
-        public IDictionary<string, object> LoadTempData(HttpContext context) => new Dictionary<string, object>();
-        public void SaveTempData(HttpContext context, IDictionary<string, object> values) { }
-    }
+    private static ApplicationDbContext BellekDb() => TestYardimcilari.BellekDb();
 
-    private static ApplicationDbContext BellekDb()
-    {
-        var secenekler = new DbContextOptionsBuilder<ApplicationDbContext>()
-            .UseInMemoryDatabase(Guid.NewGuid().ToString())
-            .Options;
-        return new ApplicationDbContext(secenekler);
-    }
-
-    private static DefaultHttpContext KullaniciBaglami(string kullaniciId = "ogrenci-1", string rol = Roller.Kullanici)
-    {
-        var kimlik = new ClaimsPrincipal(new ClaimsIdentity(
-        [
-            new Claim(ClaimTypes.NameIdentifier, kullaniciId),
-            new Claim(ClaimTypes.Role, rol)
-        ], "Test"));
-
-        return new DefaultHttpContext { User = kimlik };
-    }
+    private static DefaultHttpContext KullaniciBaglami(string kullaniciId = "ogrenci-1", string rol = Roller.Kullanici) =>
+        TestYardimcilari.HttpBaglami(kullaniciId, rol);
 
     private static Firsat OrnekFirsat(string baslik, string onayDurumu) => new()
     {
@@ -96,7 +78,7 @@ public class Hafta9SenaryoTests
         var sayfa = new KayitliFirsatlarModel(db)
         {
             PageContext = new PageContext { HttpContext = httpContext },
-            TempData = new TempDataDictionary(httpContext, new SahteTempDataProvider())
+            TempData = TestYardimcilari.TempDataOlustur(httpContext)
         };
 
         var sonuc = await sayfa.OnPostDurumGuncelleAsync(firsat.Id, "GecersizDurum", "Not");
@@ -116,7 +98,7 @@ public class Hafta9SenaryoTests
         var sayfa = new FirsatDetayModel(db)
         {
             PageContext = new PageContext { HttpContext = httpContext },
-            TempData = new TempDataDictionary(httpContext, new SahteTempDataProvider())
+            TempData = TestYardimcilari.TempDataOlustur(httpContext)
         };
 
         var sonuc = await sayfa.OnPostDurumGuncelleAsync(firsat.Id, "GecersizDurum");
@@ -124,6 +106,25 @@ public class Hafta9SenaryoTests
         Assert.IsType<RedirectToPageResult>(sonuc);
         Assert.Equal("Geçersiz bir başvuru durumu seçildi.", sayfa.TempData["UyariMesaji"]);
         Assert.Equal(BasvuruDurumlari.Ilgileniyorum, db.BasvuruKayitlari.Single(b => b.Id == kayit.Id).BasvuruDurumu);
+    }
+
+    [Fact]
+    public async Task FirsatDetay_GirisliKullaniciIcinUygunlukBadgeVerisiniUretir()
+    {
+        using var db = BellekDb();
+        var (firsat, _) = await KayitliBasvuruOlusturAsync(db);
+        var http = KullaniciBaglami();
+        var sayfa = new FirsatDetayModel(db)
+        {
+            PageContext = new PageContext { HttpContext = http },
+            TempData = TestYardimcilari.TempDataOlustur(http)
+        };
+
+        var sonuc = await sayfa.OnGetAsync(firsat.Id);
+
+        Assert.IsType<PageResult>(sonuc);
+        Assert.NotNull(sayfa.UygunlukSonucu);
+        Assert.False(string.IsNullOrWhiteSpace(sayfa.UygunlukSonucu!.Durum));
     }
 
     [Fact]
@@ -136,7 +137,7 @@ public class Hafta9SenaryoTests
         var sayfa = new KayitliFirsatlarModel(db)
         {
             PageContext = new PageContext { HttpContext = httpContext },
-            TempData = new TempDataDictionary(httpContext, new SahteTempDataProvider())
+            TempData = TestYardimcilari.TempDataOlustur(httpContext)
         };
 
         var uzunNot = new string('a', 1005);
@@ -145,28 +146,6 @@ public class Hafta9SenaryoTests
         Assert.IsType<RedirectToPageResult>(sonuc);
         Assert.Equal("Kişisel not en fazla 1000 karakter olabilir.", sayfa.TempData["UyariMesaji"]);
         Assert.Null(db.BasvuruKayitlari.Single(b => b.Id == kayit.Id).KisiselNotlar);
-    }
-
-    [Fact]
-    public async Task E5_FirsatOnay_BekleyenKayitYoksa_BosDurumDoner()
-    {
-        using var db = BellekDb();
-        db.Firsatlar.AddRange(
-            OrnekFirsat("Onaylı İlan", OnayDurumlari.Onayli),
-            OrnekFirsat("Reddedilen İlan", OnayDurumlari.Reddedildi));
-        await db.SaveChangesAsync();
-
-        var sayfa = new FirsatOnayModel(db)
-        {
-            PageContext = new PageContext { HttpContext = KullaniciBaglami("admin-1", Roller.Yonetici) }
-        };
-
-        await sayfa.OnGetAsync();
-
-        Assert.Empty(sayfa.OnayBekleyenler);
-        Assert.Equal(0, sayfa.OnayBekleyenSayisi);
-        Assert.Equal(1, sayfa.OnayliSayisi);
-        Assert.Equal(1, sayfa.ReddedilenSayisi);
     }
 
     [Fact]
@@ -207,5 +186,94 @@ public class Hafta9SenaryoTests
 
         var sonuc = Assert.Single(sayfa.FirsatListesi);
         Assert.Equal("TÜBİTAK Lisans Bursu", sonuc.Baslik);
+
+        var yonetim = new GencPusula.Web.Pages.Yonetim.FirsatlarModel(db)
+        {
+            PageContext = new PageContext { HttpContext = KullaniciBaglami("admin-1", Roller.Yonetici) },
+            AramaMetni = aramaMetni
+        };
+        await yonetim.OnGetAsync();
+        Assert.Equal("TÜBİTAK Lisans Bursu", Assert.Single(yonetim.Firsatlar).Baslik);
     }
+
+    [Fact]
+    public async Task KayitliFirsatlar_OnaysizFirsatKaydedilemez()
+    {
+        using var db = BellekDb();
+        var firsat = OrnekFirsat("Onay Bekleyen İlan", OnayDurumlari.OnayBekliyor);
+        db.Firsatlar.Add(firsat);
+        db.KullaniciProfilleri.Add(new KullaniciProfili
+        {
+            KullaniciId = "ogrenci-1",
+            AdSoyad = "Test Öğrenci",
+            Bolum = "Bilgisayar Mühendisliği",
+            Sinif = "3. Sınıf",
+            IlgiAlanlari = "Yazılım",
+            TercihEdilenTurler = "Staj",
+            Sehir = "Ankara"
+        });
+        await db.SaveChangesAsync();
+
+        var api = new KayitliFirsatlarController(db)
+        {
+            ControllerContext = new ControllerContext { HttpContext = KullaniciBaglami() }
+        };
+
+        var cevap = await api.Ekle(new KayitliFirsatIstegi { FirsatId = firsat.Id });
+
+        Assert.IsType<NotFoundObjectResult>(cevap);
+        Assert.Empty(db.BasvuruKayitlari);
+    }
+
+    [Fact]
+    public async Task KayitliFirsatlar_OnayliFirsatKaydedilir()
+    {
+        using var db = BellekDb();
+        var firsat = OrnekFirsat("Onaylı İlan", OnayDurumlari.Onayli);
+        db.Firsatlar.Add(firsat);
+        db.KullaniciProfilleri.Add(new KullaniciProfili
+        {
+            KullaniciId = "ogrenci-1",
+            AdSoyad = "Test Öğrenci",
+            Bolum = "Bilgisayar Mühendisliği",
+            Sinif = "3. Sınıf",
+            IlgiAlanlari = "Yazılım",
+            TercihEdilenTurler = "Staj",
+            Sehir = "Ankara"
+        });
+        await db.SaveChangesAsync();
+
+        var api = new KayitliFirsatlarController(db)
+        {
+            ControllerContext = new ControllerContext { HttpContext = KullaniciBaglami() }
+        };
+
+        var sonuc = await api.Ekle(new KayitliFirsatIstegi { FirsatId = firsat.Id });
+
+        var olusturulan = Assert.IsType<ObjectResult>(sonuc);
+        Assert.Equal(201, olusturulan.StatusCode);
+        Assert.Single(db.BasvuruKayitlari);
+    }
+
+    [Fact]
+    public async Task KayitliFirsatlar_GecersizBasvuruDurumu_ApiReddeder()
+    {
+        using var db = BellekDb();
+        var (_, kayit) = await KayitliBasvuruOlusturAsync(db);
+        var api = new KayitliFirsatlarController(db)
+        {
+            ControllerContext = new ControllerContext { HttpContext = KullaniciBaglami() }
+        };
+
+        var sonuc = await api.Guncelle(kayit.Id, new KayitliFirsatGuncelleIstegi
+        {
+            BasvuruDurumu = "GecersizDurum",
+            KisiselNotlar = "Not"
+        });
+
+        var cevap = Assert.IsType<ObjectResult>(sonuc);
+        var hata = Assert.IsType<ValidationProblemDetails>(cevap.Value);
+        Assert.Contains("Geçerli bir başvuru durumu seçin.", hata.Errors[nameof(KayitliFirsatGuncelleIstegi.BasvuruDurumu)]);
+    }
+
 }

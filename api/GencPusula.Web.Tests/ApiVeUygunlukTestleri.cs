@@ -5,51 +5,34 @@ using GencPusula.Web.Controllers.Api;
 using GencPusula.Web.Data;
 using GencPusula.Web.Models;
 using GencPusula.Web.Services;
+using GencPusula.Web.Services.Kaynaklar;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.FileProviders;
 
 namespace GencPusula.Web.Tests;
 
-// Hafta 8 (Kadirhan TOPAL): otomatik veri akışı, CRUD + PATCH onay + rol testleri,
-// profil kaydetme ve uygunluk kontrolleri.
-public class Hafta8Testleri
+public class ApiVeUygunlukTestleri
 {
-    private static ApplicationDbContext Db()
-    {
-        var db = new ApplicationDbContext(new DbContextOptionsBuilder<ApplicationDbContext>()
-            .UseInMemoryDatabase(Guid.NewGuid().ToString()).Options);
-        db.Database.EnsureCreated();
-        db.Kategoriler.Add(new Kategori { Ad = "Staj" });
-        db.SaveChanges();
-        return db;
-    }
+    private static ApplicationDbContext Db() => TestYardimcilari.BellekDb(kategoriEkle: true);
 
     private static ClaimsPrincipal Kimlik(string id = "user-1", string rol = Roller.Kullanici) =>
-        new(new ClaimsIdentity(
-        [
-            new Claim(ClaimTypes.NameIdentifier, id),
-            new Claim(ClaimTypes.Role, rol)
-        ], "Test"));
+        TestYardimcilari.Kimlik(id, rol);
 
     private static FirsatlarController FirsatApi(ApplicationDbContext db, ClaimsPrincipal kimlik)
     {
         var api = new FirsatlarController(db);
-        api.ControllerContext = new ControllerContext
-        {
-            HttpContext = new DefaultHttpContext { User = kimlik }
-        };
+        TestYardimcilari.ControllerKur(api, new DefaultHttpContext { User = kimlik });
         return api;
     }
 
     private static ProfilController ProfilApi(ApplicationDbContext db, ClaimsPrincipal kimlik)
     {
         var api = new ProfilController(db);
-        api.ControllerContext = new ControllerContext
-        {
-            HttpContext = new DefaultHttpContext { User = kimlik }
-        };
+        TestYardimcilari.ControllerKur(api, new DefaultHttpContext { User = kimlik });
         return api;
     }
 
@@ -98,7 +81,6 @@ public class Hafta8Testleri
         return sonuclar.SelectMany(s => s.MemberNames).ToList();
     }
 
-    // --- Görev 1: kaynak -> "Onay Bekliyor" -> yönetici onayı -> kullanıcıda görünürlük ---
 
     [Fact]
     public async Task KaynakAkisi_UctanUca_Calisir()
@@ -108,23 +90,19 @@ public class Hafta8Testleri
         var kullanici = FirsatApi(db, Kimlik());
         var servis = new KaynakImportServisi(db, new SahteHttpFactory());
 
-        // Kaynaktan aday geldi, "Onay Bekliyor" olarak kaydedildi.
         var (eklenen, tekrar) = await servis.KaydetAsync([GecerliFirsat()]);
         Assert.Equal((1, 0), (eklenen, tekrar));
         var id = db.Firsatlar.Single().Id;
         Assert.Equal(OnayDurumlari.OnayBekliyor, db.Firsatlar.Single().OnayDurumu);
 
-        // Aynı kaynak bağlantısı tekrar çekilse tekilleştirilir, ikinci kayıt açılmaz.
         var (eklenen2, tekrar2) = await servis.KaydetAsync([GecerliFirsat()]);
         Assert.Equal((0, 1), (eklenen2, tekrar2));
         Assert.Single(db.Firsatlar);
 
-        // Kullanıcı onaylanmamış kaydı listede ve detayda göremez; yönetici görür.
         Assert.IsType<NotFoundObjectResult>(await kullanici.Detay(id));
         Assert.DoesNotContain(await ListeGetir(kullanici), f => f.Id == id);
         Assert.IsType<OkObjectResult>(await yonetici.Detay(id));
 
-        // Yönetici onaylar; kullanıcı artık görür.
         Assert.IsType<OkObjectResult>(
             await yonetici.Onayla(id, new OnayIstegi { OnayDurumu = OnayDurumlari.Onayli }));
         Assert.IsType<OkObjectResult>(await kullanici.Detay(id));
@@ -139,7 +117,6 @@ public class Hafta8Testleri
         public HttpClient CreateClient(string name) => new();
     }
 
-    // --- Görev 2: CRUD, PATCH onay ve rol kontrolleri ---
 
     [Fact]
     public async Task Ekle_GecerliIcerik_201Doner_VeKaydedilir()
@@ -288,7 +265,6 @@ public class Hafta8Testleri
         Assert.NotNull(FirsatDto.Olustur(firsat, null, true).SonKontrolTarihi);
     }
 
-    // --- Görev 3: profil kaydetme ve uygunluk, farklı örneklerle ---
 
     [Fact]
     public async Task ProfilKaydetme_YeniKayitSonraGuncelleme_AyniSatir()
@@ -311,6 +287,62 @@ public class Hafta8Testleri
     }
 
     [Fact]
+    public async Task ProfilKaydetme_AdVeSoyadAyriKabulEdilir()
+    {
+        var db = Db();
+        var api = ProfilApi(db, Kimlik());
+        var istek = GecerliProfil();
+        istek.Ad = "Ayşe";
+        istek.Soyad = "Yılmaz";
+        istek.AdSoyad = null;
+
+        var sonuc = Assert.IsType<OkObjectResult>(await api.Guncelle(istek));
+        var dto = Assert.IsType<ProfilDto>(sonuc.Value);
+
+        Assert.Equal("Ayşe", dto.Ad);
+        Assert.Equal("Yılmaz", dto.Soyad);
+        Assert.Equal("Ayşe Yılmaz", dto.AdSoyad);
+        Assert.Equal("Ayşe", db.KullaniciProfilleri.Single().Ad);
+        Assert.Equal("Yılmaz", db.KullaniciProfilleri.Single().Soyad);
+    }
+
+    [Fact]
+    public async Task ProfilFotografi_YuklenirVeDoner()
+    {
+        var db = Db();
+        var api = ProfilApi(db, Kimlik());
+        await api.Guncelle(GecerliProfil());
+        var kok = new GeciciWebKoku();
+        var bytes = new byte[] { 0xFF, 0xD8, 0xFF, 0xD9 };
+        var dosya = new FormFile(new MemoryStream(bytes), 0, bytes.Length, "dosya", "foto.jpg");
+
+        try
+        {
+            var sonuc = Assert.IsType<OkObjectResult>(await api.FotografiYukle(dosya, kok));
+            var dto = Assert.IsType<ProfilDto>(sonuc.Value);
+            Assert.NotNull(dto.ProfilFotografiYolu);
+            Assert.StartsWith("/uploads/profiller/", dto.ProfilFotografiYolu);
+            Assert.True(File.Exists(Path.Combine(kok.WebRootPath, dto.ProfilFotografiYolu!.TrimStart('/'))));
+        }
+        finally
+        {
+            if (Directory.Exists(kok.WebRootPath))
+                Directory.Delete(kok.WebRootPath, true);
+        }
+    }
+
+    private sealed class GeciciWebKoku : IWebHostEnvironment
+    {
+        public string WebRootPath { get; set; } =
+            Path.Combine(Path.GetTempPath(), $"gp-test-{Guid.NewGuid():N}");
+        public IFileProvider WebRootFileProvider { get; set; } = new NullFileProvider();
+        public string ApplicationName { get; set; } = "Test";
+        public IFileProvider ContentRootFileProvider { get; set; } = new NullFileProvider();
+        public string ContentRootPath { get; set; } = Path.GetTempPath();
+        public string EnvironmentName { get; set; } = "Test";
+    }
+
+    [Fact]
     public async Task ProfilYokken_GetirProfilYokDoner()
     {
         var api = ProfilApi(Db(), Kimlik());
@@ -326,6 +358,8 @@ public class Hafta8Testleri
         var sonuc = UygunlukKurallari.Degerlendir(GecerliFirsat(), Profil());
 
         Assert.Equal("Uygun", sonuc.Durum);
+        Assert.Empty(sonuc.Karsilanmayanlar);
+        Assert.Equal(4, sonuc.Karsilananlar.Count);
     }
 
     [Theory]
@@ -341,6 +375,25 @@ public class Hafta8Testleri
 
         Assert.Equal("SartKarsilanmiyor", sonuc.Durum);
         Assert.False(string.IsNullOrWhiteSpace(sonuc.Neden), ad);
+        Assert.Contains(ad, sonuc.Karsilanmayanlar);
+        Assert.DoesNotContain(ad, sonuc.Karsilananlar);
+    }
+
+    [Fact]
+    public void Uygunluk_SinifVeDilEsnekEslesir()
+    {
+        var firsat = GecerliFirsat();
+        firsat.GerekliSinif = "Lisans";
+        firsat.GerekliDilSeviyesi = "B2";
+
+        var uygun = UygunlukKurallari.Degerlendir(
+            firsat, Profil(sinif: "3. Sınıf", dil: "İngilizce B2"));
+        Assert.Equal("Uygun", uygun.Durum);
+
+        firsat.GerekliSinif = "Önlisans";
+        var uygunDegil = UygunlukKurallari.Degerlendir(
+            firsat, Profil(sinif: "4. Sınıf", dil: "B2"));
+        Assert.Equal("SartKarsilanmiyor", uygunDegil.Durum);
     }
 
     [Fact]

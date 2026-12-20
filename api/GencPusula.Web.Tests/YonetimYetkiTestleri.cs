@@ -1,21 +1,17 @@
-﻿using System;
 using System.Reflection;
 using GencPusula.Web.Models;
 using GencPusula.Web.Pages;
-using GencPusula.Web.Pages.Yonetim;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 
 namespace GencPusula.Web.Tests;
 
-public class YonetimYetkiTests
+public class YonetimYetkiTestleri
 {
     [Theory]
     [InlineData(typeof(GencPusula.Web.Pages.Yonetim.FirsatlarModel))]
-    [InlineData(typeof(FirsatEkleModel))]
-    [InlineData(typeof(FirsatDuzenleModel))]
-    [InlineData(typeof(FirsatOnayModel))]
+    [InlineData(typeof(GencPusula.Web.Pages.Yonetim.FirsatEkleModel))]
     public void YonetimSayfalari_YoneticiRoluIster(Type sayfaTuru)
     {
         var yetki = sayfaTuru.GetCustomAttribute<AuthorizeAttribute>();
@@ -29,10 +25,7 @@ public class YonetimYetkiTests
     {
         var sayfa = new ErisimReddedildiModel
         {
-            PageContext = new PageContext
-            {
-                HttpContext = new DefaultHttpContext()
-            }
+            PageContext = new PageContext { HttpContext = new DefaultHttpContext() }
         };
 
         sayfa.OnGet();

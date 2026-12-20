@@ -1,10 +1,17 @@
+using System;
+using System.Linq;
+using System.Threading.Tasks;
+using GencPusula.Web.Data;
 using GencPusula.Web.Models;
 using GencPusula.Web.Services;
+using Microsoft.EntityFrameworkCore;
 
 namespace GencPusula.Web.Tests;
 
-public class KontrolListesiKurallariTests
+public class KontrolListesiKurallariTestleri
 {
+    private static ApplicationDbContext BellekDb() => TestYardimcilari.BellekDb();
+
     private static Firsat OrnekFirsat(string tur) => new()
     {
         Id = 7,
@@ -47,5 +54,21 @@ public class KontrolListesiKurallariTests
         Assert.Equal(7, maddeler.Count);
         Assert.Contains(maddeler, m => m.Baslik.StartsWith("Not ortalaması şartını"));
         Assert.Contains(maddeler, m => m.Baslik == "Yabancı dil belgesini (B1) hazırla");
+    }
+
+    [Fact]
+    public async Task GetirVeyaOlusturAsync_Maddeleri_UretirVe_TekrarUretmez()
+    {
+        using var db = BellekDb();
+        var firsat = OrnekFirsat("Etkinlik");
+        db.Firsatlar.Add(firsat);
+        await db.SaveChangesAsync();
+
+        var ilk = await KontrolListesiKurallari.GetirVeyaOlusturAsync(db, firsat);
+        var ikinci = await KontrolListesiKurallari.GetirVeyaOlusturAsync(db, firsat);
+
+        Assert.NotEmpty(ilk);
+        Assert.Equal(ilk.Select(m => m.Id), ikinci.Select(m => m.Id));
+        Assert.Equal(ilk.Count, await db.KontrolListesiMaddeleri.CountAsync());
     }
 }

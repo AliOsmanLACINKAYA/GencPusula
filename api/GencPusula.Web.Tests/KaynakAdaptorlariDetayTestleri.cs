@@ -2,8 +2,7 @@ using GencPusula.Web.Services.Kaynaklar;
 
 namespace GencPusula.Web.Tests;
 
-// Canli sitelerden orneklenmis minimal fixture'larla adapter ayristirma testleri.
-public class KaynakAdapterlari2Tests
+public class KaynakAdaptorlariDetayTestleri
 {
     [Fact]
     public void ElemanDetay_JobPostingden_FirsatUretir()
@@ -42,6 +41,21 @@ public class KaynakAdapterlari2Tests
         Assert.NotNull(f);
         Assert.Equal("İzmir", f.Sehir);
         Assert.Equal("Lisans", f.GerekliSinif);
+    }
+
+    [Fact]
+    public void JsonLd_EgitimSeviyesiOnlisansDoner()
+    {
+        const string html = """
+            <script type="application/ld+json">{"@type":"JobPosting","title":"Stajyer",
+            "validThrough":"2099-12-29","educationRequirements":"Önlisans öğrencisi",
+            "description":"Staj açıklaması"}</script>
+            """;
+
+        var f = JsonLdAdaptor.DetaydanAyristir(html, "https://ornek.com/ilan/1",
+            ["JobPosting"], "Staj");
+
+        Assert.Equal("Önlisans", f?.GerekliSinif);
     }
 
     [Fact]
@@ -103,20 +117,22 @@ public class KaynakAdapterlari2Tests
     public void Tev_BitisTarihiniMetindenCikarir()
     {
         Assert.Equal(new DateTime(2026, 10, 8),
-            TevAdaptor.BitisTarihiParse("Başvuru Tarihi: 14 Eylül-8 Ekim 2026"));
+            TevBursAdaptor.BitisTarihiParse("Başvuru Tarihi: 14 Eylül-8 Ekim 2026"));
         Assert.Equal(new DateTime(2027, 1, 31),
-            TevAdaptor.BitisTarihiParse("1 Ocak - 31 Ocak 2027"));
-        Assert.Null(TevAdaptor.BitisTarihiParse("tarih bilgisi yok"));
+            TevBursAdaptor.BitisTarihiParse("1 Ocak - 31 Ocak 2027"));
+        Assert.Equal(new DateTime(2026, 10, 8),
+            TevBursAdaptor.BitisTarihiParse("Başvuru Tarihi: 8 Ekim 2026"));
+        Assert.Null(TevBursAdaptor.BitisTarihiParse("tarih bilgisi yok"));
     }
 
     [Fact]
     public void TevSinif_MetindekiSiniflariCikarir()
     {
         Assert.Equal("Hazırlık, 1. Sınıf, 2. Sınıf",
-            TevAdaptor.SinifCikar("TEV Üstün Başarı Bursu",
+            TevBursAdaptor.SinifCikar("TEV Üstün Başarı Bursu",
                 "hazırlık, 1. sınıf veya 2. sınıf öğrencilerinin başvurularına açıktır"));
-        Assert.Equal("Lisans", TevAdaptor.SinifCikar("TEV Üniversite Eğitim Bursu", "metin"));
-        Assert.Null(TevAdaptor.SinifCikar("Yüksek Lisans ve Doktora Bursu", "metin"));
+        Assert.Equal("Lisans", TevBursAdaptor.SinifCikar("TEV Üniversite Eğitim Bursu", "metin"));
+        Assert.Null(TevBursAdaptor.SinifCikar("Yüksek Lisans ve Doktora Bursu", "metin"));
     }
 
     [Fact]
@@ -127,7 +143,7 @@ public class KaynakAdapterlari2Tests
             <body><p>Başvuru Tarihi: 10 Aralık-31 Aralık 2099</p></body></html>
             """;
 
-        var f = TevAdaptor.DetaydanAyristir(html, "https://www.tev.org.tr/duyuru/tr/99/ornek");
+        var f = TevBursAdaptor.DetaydanAyristir(html, "https://www.tev.org.tr/duyuru/tr/99/ornek");
 
         Assert.NotNull(f);
         Assert.Equal("Üniversite Eğitim Bursu Başvuruları Açıldı", f.Baslik);
@@ -208,7 +224,7 @@ public class KaynakAdapterlari2Tests
             <body><div>Arabesk Gecesi Konser 11.12.2099 - 15.12.2099 Tayyare Kültür Merkezi</div></body></html>
             """;
 
-        var f = BursaAdaptor.DetaydanAyristir(html, "https://www.bursa.bel.tr/etkinlik/arabesk-gecesi");
+        var f = BursaBelediyeAdaptor.DetaydanAyristir(html, "https://www.bursa.bel.tr/etkinlik/arabesk-gecesi");
 
         Assert.Equal("Arabesk Gecesi", f?.Baslik);
         Assert.Equal(new DateTime(2099, 12, 11), f?.SonBasvuruTarihi);
@@ -239,7 +255,7 @@ public class KaynakAdapterlari2Tests
             <body><div>Bilim Günleri 16.12.2099 tarihinde başlayacaktır. Detaylar için tıklayın.</div></body></html>
             """;
 
-        var f = EtkinlikUniAdaptor.DetaydanAyristir(html, "https://www.marmara.edu.tr/event/bilim-gunleri", "İstanbul");
+        var f = UniversiteEtkinlikAdaptor.DetaydanAyristir(html, "https://www.marmara.edu.tr/event/bilim-gunleri", "İstanbul");
 
         Assert.Equal("Bilim Günleri Etkinliği", f?.Baslik);
         Assert.Equal(new DateTime(2099, 12, 16), f?.SonBasvuruTarihi);
@@ -256,7 +272,6 @@ public class KaynakAdapterlari2Tests
              {"text":"International Accounting Professionals","hostedUrl":"https://jobs.lever.co/trendyol/xyz",
               "createdAt":4097779200000,"categories":{"location":"Istanbul / Maslak"},"descriptionPlain":"Muhasebe"}]
             """;
-        // 4097779200000 ms = 2099-11-08; +45 gun = 2099-12-23.
 
         var liste = LeverAdaptor.MetindenAyristir(json);
 
@@ -297,7 +312,7 @@ public class KaynakAdapterlari2Tests
             <div class="icerik_alt">20.12.2099 <span>/</span> Sergi</div></body></html>
             """;
 
-        var f = EtkinlikUniAdaptor.DetaydanAyristir(html, "https://etkinlikler.hacettepe.edu.tr/tr/ornek-1", "Ankara");
+        var f = UniversiteEtkinlikAdaptor.DetaydanAyristir(html, "https://etkinlikler.hacettepe.edu.tr/tr/ornek-1", "Ankara");
 
         Assert.Equal("“Doğadan Bilime” İllüstrasyon Sergisi", f?.Baslik);
         Assert.Equal(new DateTime(2099, 12, 20), f?.SonBasvuruTarihi);
