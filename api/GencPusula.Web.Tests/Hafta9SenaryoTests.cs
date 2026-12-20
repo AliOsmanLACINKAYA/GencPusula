@@ -186,4 +186,26 @@ public class Hafta9SenaryoTests
 
         Assert.Empty(sayfa.Firsatlar);
     }
+    [Theory]
+    [InlineData("TÜBİTAK")]
+    [InlineData("tübitak")]
+    [InlineData("TUBITAK")]
+    [InlineData("tubitak")]
+    public async Task FirsatlarArama_TurkceBuyukKucukHarfFarkiniGozArdiEder(string aramaMetni)
+    {
+        using var db = BellekDb();
+        db.Firsatlar.Add(OrnekFirsat("TÜBİTAK Lisans Bursu", OnayDurumlari.Onayli));
+        await db.SaveChangesAsync();
+
+        var sayfa = new GencPusula.Web.Pages.FirsatlarModel(db)
+        {
+            PageContext = new PageContext { HttpContext = KullaniciBaglami() },
+            AramaMetni = aramaMetni
+        };
+
+        await sayfa.OnGetAsync();
+
+        var sonuc = Assert.Single(sayfa.FirsatListesi);
+        Assert.Equal("TÜBİTAK Lisans Bursu", sonuc.Baslik);
+    }
 }

@@ -96,7 +96,7 @@ else
         </div>
     </div>
 
-    <form method="get" class="card shadow-sm mb-4">
+    <form method="get" class="card shadow-sm border-0 bg-light mb-4">
         <div class="card-body">
             <div class="row g-2 align-items-end">
                 <div class="col-md-4">
@@ -223,7 +223,11 @@ else
                                     Kontrol Listesi
                                 </a>
                             </div>
-                            <form method="post" asp-page-handler="Kaldir" asp-route-firsatId="@firsat.Id" class="d-inline">
+                            <form method="post"
+                                  asp-page-handler="Kaldir"
+                                  asp-route-firsatId="@firsat.Id"
+                                  class="d-inline"
+                                  onsubmit="return confirm('Bu fırsatı kayıtlı listenizden çıkarmak istediğinize emin misiniz?');">
                                 <button type="submit" class="btn btn-outline-danger btn-sm">
                                     Kayıttan Çıkar
                                 </button>

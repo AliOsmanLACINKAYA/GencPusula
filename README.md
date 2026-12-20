@@ -1,272 +1,346 @@
-hafta-01-anasayfa-yonlendirmeleri
-# GencPusula
+# Genç Pusula
 
-Üniversite öğrencileri için burs, staj, yarışma ve etkinlik fırsatlarını tek merkezde
-toplayan, dijital gazete formatında bir portal. Öğrenciler profillerine ve ilgi
-alanlarına uygun fırsatları görüntüler, ilgilendiklerini kaydeder ve başvuru
-durumlarını takip eder; yönetici rolündeki kullanıcılar içeriği panelden yönetir.
+Üniversite öğrencileri için burs, staj, yarışma ve etkinlik fırsatlarını tek merkezde toplayan web ve mobil portal. Öğrenciler profillerine göre ilan uygunluğunu görüntüler, ilgilendikleri fırsatları kaydeder, başvuru durumlarını ve hazırlık kontrol listelerini takip eder; yönetici rolündeki kullanıcılar ilanları ve onay kuyruğunu panelden veya API üzerinden yönetir.
 
-<sup> Proje Anlatımları Google Drive Bağlantısı: https://drive.google.com/drive/folders/1SQFRD--oD7BQfMXgecNUBuDJUZLLhb4H?usp=sharing </sup>
-## Depo yapısı
+<sup>Proje Anlatımları Google Drive Bağlantısı: https://drive.google.com/drive/folders/1SQFRD--oD7BQfMXgecNUBuDJUZLLhb4H?usp=sharing</sup>
 
-```
+## Depo Yapısı
+
+```text
 GencPusula/
-├── api/                      .NET çözümü: web arayüzü + Web API
-│   ├── GencPusula.slnx       çözüm dosyası (XML biçimi)
-│   ├── dotnet-tools.json     yerel araç manifestosu (dotnet-ef sürümünü sabitler)
-│   └── GencPusula.Web/       ASP.NET Core projesi
-├── mobile/genc_pusula/       Flutter uygulaması
-├── scripts/                  kurulum scriptleri (setup.sh, setup.ps1, setup-db.sql)
-├── docs/                     veritabanı şeması, uç nokta listesi, karar kayıtları
+├── api/
+│   ├── GencPusula.slnx          .NET çözüm dosyası
+│   ├── dotnet-tools.json        yerel araç manifestosu (dotnet-ef sürümünü sabitler)
+│   ├── GencPusula.Web/          ASP.NET Core Razor Pages + Web API projesi
+│   └── GencPusula.Web.Tests/    xUnit birim ve entegrasyon test projesi
+├── mobile/genc_pusula/          Flutter mobil uygulaması
+├── scripts/                     kurulum betikleri (setup.sh, setup.ps1, setup-db.sql)
+├── docs/                        test sonuçları ve proje dokümantasyonu
 ├── .gitignore
 ├── README.md
 └── LICENSE
 ```
 
-`api/` .NET dünyasını, `mobile/` Flutter dünyasını barındırır. İkisi ayrı klasörlerde
-durur; mobil uygulama verilere yalnızca Web API üzerinden erişir, veritabanına
-doğrudan bağlanmaz.
+`api/` klasörü .NET backend ve web arayüzünü, `mobile/` klasörü Flutter uygulamasını barındırır. Mobil uygulama verilere yalnızca Web API üzerinden erişir, veritabanına doğrudan bağlanmaz.
 
-## Kullanılan teknolojiler
+## Kullanılan Teknolojiler
 
 | Katman | Teknoloji |
-| --- | --- |
-| Backend | .NET 10 (LTS), ASP.NET Core, Razor Pages, Web API |
-| Kimlik | ASP.NET Core Identity + JWT (mobil istemci için) |
+| :--- | :--- |
+| Backend & Web | .NET 10 (LTS), ASP.NET Core, Razor Pages, Web API |
+| Kimlik Doğrulama | ASP.NET Core Identity (Web çerezi) + JWT Bearer (API / Mobil) |
 | Veritabanı | PostgreSQL 16 veya üzeri |
-| Veri erişimi | Entity Framework Core 10, Npgsql.EntityFrameworkCore.PostgreSQL 10.0.3 |
-| API dokümantasyonu | Swagger / OpenAPI (API uç noktaları yazıldığında eklenecek) |
+| Veri Erişimi | Entity Framework Core 10, Npgsql.EntityFrameworkCore.PostgreSQL 10.0.3 |
+| API Dokümantasyonu | Swagger / OpenAPI (Swashbuckle.AspNetCore 11.0.1, `/swagger`) |
+| Test | xUnit, EF Core InMemory (`GencPusula.Web.Tests`) |
 | Mobil | Flutter (Dart) |
 
-## Neyi nereye yazıyoruz
+## Proje Klasör Düzeni
 
 ### `api/GencPusula.Web/`
 
-| Yol | Buraya ne yazılır |
-| --- | --- |
-| `Pages/` | Web arayüzü sayfaları (Razor Pages). Sayfa başına bir `.cshtml` ve bir `.cshtml.cs`. Kullanıcı akışı burada; iş kuralı burada yazılmaz. |
-| `Pages/Admin/` | Yalnızca yönetici rolüne açık panel: fırsat ekleme, düzenleme, silme, onaylama. |
-| `Pages/Firsatlar/` | Fırsat listesi, detay, kategori ve arama/filtre görünümleri. |
-| `Areas/Identity/` | Identity arayüzü varsayılan olarak NuGet paketinden gelir; bir giriş/kayıt sayfasını özelleştirmek istediğinde o sayfa buraya kopyalanır (scaffold). |
-| `Controllers/Api/` | Web API denetleyicileri. Uç nokta sözleşmesi buradadır; iş mantığı `Services/` katmanında durur. |
-| `Data/` | `ApplicationDbContext`, `Migrations/` (EF Core migration dosyaları) ve ileride `Seed/` (örnek veri). Migration dosyaları commit edilir. |
-| `Entities/` | Veritabanı tablolarının sınıf karşılıkları. Yalnızca veri ve ilişki tanımı içerir; davranış eklenmez. |
-| `Dtos/` | API'nin dışarıya verdiği ve dışarıdan aldığı veri modelleri. Entity'ler doğrudan API'ye dönülmez. |
-| `Services/` | İş kuralları: uygunluk değerlendirmesi, güncellik etiketi, JWT üretimi, fırsat işlemleri. |
-| `wwwroot/` | Statik dosyalar (css, js, görseller). `wwwroot/lib/` altındaki Bootstrap ve jQuery şablonla birlikte gelir. |
-| `Program.cs` | Uygulamanın giriş noktası: servis kayıtları, kimlik doğrulama, ara katman sırası. |
-| `appsettings.json` | Ortama bağlı olmayan ayarlar. Bağlantı dizesi bilinçli olarak boştur; gerçek değer gizli depodan gelir. |
+| Yol | Görev |
+| :--- | :--- |
+| `Pages/` | Öğrenci ve genel web sayfaları (`Index`, `Firsatlar`, `FirsatDetay`, `KayitliFirsatlar`, `KontrolListesi`, `Profil`, `ErisimReddedildi`, `Privacy`, `Error`). |
+| `Pages/Yonetim/` | Yalnızca `Yonetici` rolüne açık yönetim ekranları (`Firsatlar`, `FirsatEkle`, `FirsatDuzenle`, `FirsatOnay`). |
+| `Areas/Identity/` | ASP.NET Core Identity paylaşılan yerleşim yapılandırması. |
+| `Controllers/Api/` | REST Web API denetleyicileri (`Auth`, `Firsatlar`, `Kategoriler`, `KayitliFirsatlar`, `Profil`, `Kaynaklar`). |
+| `Data/` | `ApplicationDbContext`, `KategoriListesi`, `Migrations/` ve başlangıç verileri (`Seed/`). |
+| `Models/` | Veritabanı varlıkları ve durum kuralları (`Firsat`, `Kategori`, `KullaniciProfili`, `BasvuruKaydi`, `KontrolListesiMaddesi`, `KullaniciKontrolMaddesi`, `OnayDurumlari`, `BasvuruDurumlari`, `GuncellikDurumu`, `Roller`). |
+| `Services/` | İş kuralları (`UygunlukKurallari`, `KontrolListesiKurallari`, `ProfilKurallari`, `ProfilKayitServisi`, `KaynakImportServisi`) ve `Kaynaklar/` altında dış veri adaptörleri. |
+| `wwwroot/` | Statik dosyalar (`css`, `js`, Bootstrap ve jQuery doğrulama kütüphaneleri). |
+| `Program.cs` | Servis kayıtları, Identity/JWT yapılandırması, rol/seed başlangıcı ve ara katman sırası. |
+| `appsettings.json` | Ortama bağlı olmayan ayarlar (gizli bilgiler `dotnet user-secrets` ile tutulur). |
 
 ### `mobile/genc_pusula/lib/`
 
-| Yol | Buraya ne yazılır |
-| --- | --- |
-| `core/` | API adresi, sabitler, tema, ortak hata tipleri. |
-| `data/models/` | API'den gelen JSON'un Dart karşılıkları. |
-| `data/services/` | HTTP çağrıları (API istemcisi) ve token saklama. |
-| `data/repositories/` | Veriyi ekranlara hazırlayan ara katman. |
-| `features/<özellik>/` | Ekran ve o ekrana ait durum yönetimi. Özellikler: `auth`, `firsatlar`, `profil`, `kayitlilar`, `admin`. |
-| `shared/widgets/` | Birden fazla ekranda kullanılan ortak arayüz parçaları. |
+| Yol | Görev |
+| :--- | :--- |
+| `core/` | Yapılandırma, yönlendirme (`router`), tema, durum yönetimi (`app_state`) ve ortak bileşenler (`widgets`). |
+| `features/` | Özellik ekranları (`auth`, `home`, `detail`, `saved`, `profile`, `admin`). |
+| `shared/models/` | API yanıtlarının Dart model karşılıkları. |
 
 ### `docs/`
 
-`er-diagram.md` (veritabanı şeması ve ilişkiler), `api-endpoints.md` (uç nokta listesi
-ve örnek istek/yanıt), `kararlar.md` (hangi teknik kararın neden alındığı). Klasör
-şimdilik yalnızca `.gitkeep` içerir.
+Test raporları ve proje notları yer alır (ör. `docs/hafta-09-test-sonuclari.md`).
 
-## Yeni geliştirici kurulumu (API)
+---
 
-**Ön koşullar:** .NET 10 SDK, PostgreSQL 16 veya üzeri. Linux/macOS'ta `openssl`;
-Windows'ta ek bir şey gerekmez (script JWT anahtarını kendisi üretir).
+## Kurulum Adımları
 
-Kontrol: `dotnet --list-sdks` (10.x görmelisin) · `pg_isready` ("accepting connections" demeli)
+**Ön koşullar:** .NET 10 SDK, PostgreSQL 16 veya üzeri. Linux/macOS ortamında `openssl` gereklidir; Windows'ta kurulum betiği JWT anahtarını kendisi üretir.
 
-### Hızlı kurulum (tek seferlik, 3 komut)
-
+Ön kontrol:
+```bash
+dotnet --list-sdks   # 10.x görünmeli
+pg_isready           # "accepting connections" dönmeli
 ```
+
+### Hızlı Kurulum (Önerilen)
+
+```bash
 git clone https://github.com/AliOsmanLACINKAYA/GencPusula.git
-cd GencPusula && ./scripts/setup.sh "DB_PAROLASI"                  # Linux/macOS
-cd GencPusula && .\scripts\setup.ps1 -DbPassword "DB_PAROLASI"     # Windows
-cd api/GencPusula.Web && dotnet run
+cd GencPusula
+
+# Linux / macOS:
+chmod +x scripts/setup.sh
+./scripts/setup.sh "DB_PAROLASI"
+
+# Windows (PowerShell):
+.\scripts\setup.ps1 -DbPassword "DB_PAROLASI"
 ```
 
-Script sırasıyla: yerel .NET araçlarını geri yükler, veritabanını ve uygulama
-kullanıcısını oluşturur, gizli ayarları (`ConnectionStrings:DefaultConnection` ve
-`Jwt:Key`) user-secrets'e yazar, şemayı migration ile kurar. Tekrar çalıştırılabilir;
-var olan kurulumu bozmaz.
+Kurulum betiği sırasıyla yerel `dotnet-ef` aracını geri yükler, `gencpusula` veritabanını ve `gencpusula_app` kullanıcısını oluşturur, `ConnectionStrings:DefaultConnection` ile `Jwt:Key` değerlerini `user-secrets` deposuna yazar ve EF Core migration'larını uygular.
 
-- `DB_PAROLASI` verilmezse script güvenli biçimde sorar.
-- Parolada `;` ve `'` bulunmamalıdır; bu karakterler bağlantı dizesini ve SQL komutunu bozar.
-- Linux'ta `psql -U postgres` peer authentication nedeniyle reddedilirse script **otomatik**
-  `sudo -u postgres psql` ile tekrar dener (sudo parolanı sorar). İkisi de başarısız olursa
-  çalıştırman gereken komutu ekrana yazar. Windows'ta `sudo` yoktur; script `psql`i
-  `-U postgres` ile çağırır ve PostgreSQL parolasını sorar.
-- Windows'ta `psql` PATH'te değilse script `C:\Program Files\PostgreSQL\*\bin\psql.exe`
-  yolunu kendi arar; bulamazsa `scripts\setup-db.sql` dosyasını pgAdmin ile çalıştırın.
-- Windows'ta "running scripts is disabled on this system" hatası alırsan betik çalıştırma
-  izni kapalıdır. Şu şekilde çalıştır:
-  `powershell -ExecutionPolicy Bypass -File .\scripts\setup.ps1 -DbPassword "DB_PAROLASI"`
-  ya da o oturum için: `Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass`
-- Windows'ta script `psql`e bağlanırken **PostgreSQL süper kullanıcı parolasını** sorar;
-  bu, kurulum sırasında belirlediğin `postgres` parolasıdır. Linux'ta gerekmez.
-- Linux/macOS'ta script'in çalıştırma izni olmalı: `chmod +x scripts/setup.sh`
+* Parolada `;`, `'` ve (PowerShell'de) `$` karakterleri kullanılmamalıdır.
+* Windows'ta betik çalıştırma izni kapalıysa şu komutla çalıştırabilirsiniz:
+  ```powershell
+  powershell -ExecutionPolicy Bypass -File .\scripts\setup.ps1 -DbPassword "DB_PAROLASI"
+  ```
+* `psql` komutu PATH içinde değilse `scripts/setup-db.sql` dosyasını pgAdmin üzerinden çalıştırabilirsiniz.
 
-Aşağıdaki 1–5. adımlar, script'in yaptığı işin elle ve açıklamalı hâlidir. Sunumda
-komutları anlatabilmek için bu bölümün okunması önerilir.
+### Yönetici Hesabını Tanımlama (İsteğe Bağlı ama Önerilen)
 
-### 1) Depoyu al ve aracı geri yükle
+Uygulama açılışında başlangıç yönetici hesabının otomatik oluşturulması için `api/GencPusula.Web` klasöründe şu iki gizli ayarı tanımlayın:
 
-```
-git clone https://github.com/AliOsmanLACINKAYA/GencPusula.git
-cd GencPusula/api
-dotnet tool restore
-dotnet tool list        # dotnet-ef 10.0.13 görünmeli
+```bash
+cd api/GencPusula.Web
+dotnet user-secrets set "Seed:AdminEmail" "yonetici@gencpusula.com"
+dotnet user-secrets set "Seed:AdminPassword" "Yonetici123!"
 ```
 
-EF Core komut satırı aracı depodaki `dotnet-tools.json` dosyasında tanımlıdır; bu
-yüzden genel kurulum gerekmez, `dotnet tool restore` yeterlidir.
+Bu ayarlar tanımlandığında uygulama ilk çalıştırıldığında yönetici kullanıcısı oluşturulur ve `Yonetici` rolüne atanır. Ayrıca başlangıçta `Burs`, `Staj`, `Etkinlik`, `Yarisma` kategorileri, tablo boşsa 16 örnek fırsat kaydı (`FirsatSeeder`) ve bu fırsatlara ait kontrol listesi maddeleri (`KontrolListesiSeeder`) otomatik olarak eklenir.
 
-### 2) Veritabanını ve uygulama kullanıcısını oluştur
+### Elle Kurulum (Adım Adım)
 
-Kendi güçlü parolanı seç. Parola en az 16 karakter olsun ve içinde `;` ile `'`
-karakterleri bulunmasın; bu iki karakter sırasıyla bağlantı dizesini ve SQL komutunu
-bozar. Rastgele parola üretmek için: `openssl rand -hex 16`
+1. **Depoyu indirin ve EF Core aracını geri yükleyin:**
+   ```bash
+   git clone https://github.com/AliOsmanLACINKAYA/GencPusula.git
+   cd GencPusula/api
+   dotnet tool restore
+   dotnet tool list
+   ```
+2. **Veritabanı ve uygulama kullanıcısını oluşturun:**
+   ```sql
+   CREATE DATABASE gencpusula;
+   CREATE USER gencpusula_app WITH PASSWORD 'DB_PAROLASI';
+   GRANT ALL PRIVILEGES ON DATABASE gencpusula TO gencpusula_app;
+   -- gencpusula veritabanına bağlandıktan sonra:
+   GRANT ALL ON SCHEMA public TO gencpusula_app;
+   ```
+   Aynı işlem `scripts/setup-db.sql` ile tek seferde yapılabilir:
+   ```bash
+   psql -U postgres -v db_password='DB_PAROLASI' -f scripts/setup-db.sql
+   ```
+3. **Gizli ayarları (`user-secrets`) tanımlayın (`api/GencPusula.Web` içinden):**
+   ```bash
+   cd api/GencPusula.Web
+   dotnet user-secrets set "ConnectionStrings:DefaultConnection" "Host=localhost;Database=gencpusula;Username=gencpusula_app;Password=DB_PAROLASI"
+   dotnet user-secrets set "Jwt:Key" "EN_AZ_32_KARAKTERLIK_GUCLU_RASTGELE_ANAHTAR"
+   dotnet user-secrets set "Seed:AdminEmail" "yonetici@gencpusula.com"
+   dotnet user-secrets set "Seed:AdminPassword" "Yonetici123!"
+   dotnet user-secrets list
+   ```
+4. **Veritabanı şemasını kurun:**
+   ```bash
+   dotnet ef database update
+   ```
+5. **Uygulamayı çalıştırın:**
+   ```bash
+   dotnet run
+   ```
+   Varsayılan yerel adresler (`launchSettings.json`):
+   * HTTPS: `https://localhost:7152`
+   * HTTP: `http://localhost:5017`
 
-```
-sudo -u postgres psql -c "CREATE DATABASE gencpusula;"
-sudo -u postgres psql -c "CREATE USER gencpusula_app WITH PASSWORD 'DB_PAROLASI';"
-sudo -u postgres psql -c "GRANT ALL PRIVILEGES ON DATABASE gencpusula TO gencpusula_app;"
-sudo -u postgres psql -d gencpusula -c "GRANT ALL ON SCHEMA public TO gencpusula_app;"
-```
+### Testleri Çalıştırma
 
-Son satır zorunludur: PostgreSQL 15 ve sonrasında `public` şemasında tablo oluşturma
-yetkisi normal kullanıcılara varsayılan olarak verilmez. Bu satır atlanırsa
-`dotnet ef database update` şu hatayı verir: `permission denied for schema public`.
+```bash
+# Backend / Web otomatik testleri (xUnit)
+cd api
+dotnet test
 
-Aynı işi yapan script (`scripts/setup-db.sql`) tekrar çalıştırılabilir biçimde yazıldı:
-
-```
-psql -U postgres -v db_password='DB_PAROLASI' -f scripts/setup-db.sql
-```
-
-Windows'ta `sudo` yoktur; PostgreSQL komutlarını pgAdmin ya da SQL Shell (psql)
-üzerinden çalıştırın.
-
-Uygulama veritabanına `postgres` süper kullanıcısıyla bağlanmaz; yalnızca bu adımda
-oluşturulan `gencpusula_app` kullanıcısı kullanılır.
-
-### 3) Gizli ayarları tanımla
-
-Bu değerler depoya girmez; her geliştiricinin makinesinde ayrı durur.
-
-**Komutları `api/GencPusula.Web` klasörünün içinden çalıştır.** Depo kökünden
-çalıştırırsan şu hatayı alırsın:
-`Could not find a MSBuild project file in '...'. Specify which project to use with the --project option.`
-Çözüm: önce `cd api/GencPusula.Web`, ya da komuta `--project api/GencPusula.Web` ekle.
-
-```
-cd GencPusula.Web
-dotnet user-secrets set "ConnectionStrings:DefaultConnection" "Host=localhost;Database=gencpusula;Username=gencpusula_app;Password=DB_PAROLASI"
-dotnet user-secrets set "Jwt:Key" "$(openssl rand -hex 48)"
-dotnet user-secrets list
-```
-
-`Jwt:Issuer` ve `Jwt:Audience` sır değildir; `appsettings.json` içinde tanımlıdır.
-Yalnızca yukarıdaki iki değer gizli depoda tutulur.
-
-`DB_PAROLASI` bu adımda ve 2. adımda birebir aynı olmalıdır. Farklı olursa bağlantı
-`28P01 password authentication failed` hatası verir. PostgreSQL parolayı geri
-okunamayacak biçimde sakladığı için doğrulamanın tek yolu bağlanmayı denemektir.
-
-`dotnet user-secrets init` bu projede gerekmez: `UserSecretsId` zaten `.csproj`
-dosyasında tanımlıdır. Yine de çalıştırılırsa hiçbir şeyi bozmaz.
-
-### 4) Şemayı oluştur
-
-```
-dotnet ef database update
+# Mobil testler (Flutter)
+cd mobile/genc_pusula
+flutter test
 ```
 
-Migration dosyaları depoda olduğu için `dotnet ef migrations add` **çalıştırılmaz**;
-şema hazır migration'lardan kurulur. Bu komut Identity tablolarını ve sonraki
-adımlarda eklenecek uygulama tablolarını PostgreSQL'de oluşturur.
-
-`dotnet ef` komutlarını `api/GencPusula.Web` klasöründen çalıştır. `api/` kökünden
-çalıştırırsan araç hangi projeyi kullanacağını seçemez; o durumda projeyi açıkça
-belirt: `dotnet ef database update --project GencPusula.Web`.
-
-### 5) Çalıştır ve doğrula
-
-```
-dotnet run
-```
-
-Terminalde yazan yerel adresi tarayıcıda aç. Sağ üstte Register bağlantısını
-görmelisin; bu, Identity'nin çalıştığını gösterir. Bir hesap açtıktan sonra kaydın
-veritabanına düştüğünü doğrulayabilirsin:
-
-```
-sudo -u postgres psql -d gencpusula -c 'select "Email" from "AspNetUsers";'
-```
-
-### Sorun giderme
+### Kurulum Sorun Giderme
 
 | Belirti | Sebep | Çözüm |
-| --- | --- | --- |
-| `28P01 password authentication failed` | 2. ve 3. adımdaki parolalar farklı | `sudo -u postgres psql -c "ALTER USER gencpusula_app WITH PASSWORD 'YENI_PAROLA';"` ve ardından user-secrets değerini aynı parolayla güncelle |
-| `permission denied for schema public` | 2. adımın son satırı atlanmış | `sudo -u postgres psql -d gencpusula -c "GRANT ALL ON SCHEMA public TO gencpusula_app;"` |
-| `dotnet-ef does not exist` hatası | araç geri yüklenmemiş | `api/` klasöründe `dotnet tool restore` |
-| Bağlantı dizesi boş görünüyor | gizli ayar yazılmamış | 3. adımı tekrar çalıştır, `dotnet user-secrets list` ile doğrula |
-| `database "gencpusula" does not exist` | veritabanı oluşturulmamış | 2. adımı tekrar çalıştır |
+| :--- | :--- | :--- |
+| `28P01 password authentication failed` | PostgreSQL kullanıcısı ile `user-secrets` parolası farklı | `ALTER USER gencpusula_app WITH PASSWORD 'YENI_PAROLA';` çalıştırıp `user-secrets` değerini güncelleyin |
+| `permission denied for schema public` | `public` şeması yetkisi verilmemiş | `gencpusula` veritabanında `GRANT ALL ON SCHEMA public TO gencpusula_app;` çalıştırın |
+| `dotnet-ef does not exist` | Yerel araç geri yüklenmemiş | `api/` klasöründe `dotnet tool restore` çalıştırın |
+| `ConnectionStrings:DefaultConnection tanimli degil` | Gizli ayar yazılmamış | `api/GencPusula.Web` içinden `dotnet user-secrets set ...` komutlarını uygulayın |
+| `Jwt:Key tanimli degil veya 32 karakterden kisa` | JWT anahtarı eksik veya kısa | En az 32 karakterlik bir `Jwt:Key` değeri tanımlayın |
 
-**Windows kullanıyorsan:** `sudo`, `$(...)` ve `openssl` komutları yoktur. PostgreSQL
-komutlarını pgAdmin veya SQL Shell (psql) üzerinden çalıştır; JWT anahtarı için
-rastgele 64 karakterlik bir metin üretip `dotnet user-secrets set "Jwt:Key" "..."`
-komutuyla yaz.
+---
 
-## Çalıştırma
+## Swagger Kullanımı
 
+Uygulama çalışırken OpenAPI / Swagger arayüzü şu adreslerde açılır:
+* `https://localhost:7152/swagger`
+* `http://localhost:5017/swagger`
+
+### Swagger Üzerinden JWT ile Yetkilendirme
+
+Korumalı uçları test etmek için şu adımları izleyin:
+
+1. **`Auth`** bölümünde **`POST /api/auth/login`** (veya yeni hesap için **`POST /api/auth/register`**) satırını açıp **Try it out** butonuna tıklayın.
+2. İstek gövdesine hesap bilgilerini yazıp **Execute** butonuna basın:
+   ```json
+   {
+     "email": "yonetici@gencpusula.com",
+     "parola": "Yonetici123!"
+   }
+   ```
+3. Dönen JSON yanıtındaki **`token`** değerini (tırnak işaretleri olmadan) kopyalayın.
+4. Swagger sayfasının sağ üstündeki **Authorize** butonuna tıklayın, açılan `Bearer` alanına yalnızca kopyaladığınız token metnini yapıştırıp **Authorize** ve **Close** butonlarına basın *(Swagger UI `Bearer ` önekini başlığa otomatik ekler)*.
+5. Artık kilit simgesi kapalı görünür ve yetki gerektiren tüm `GET`, `POST`, `PUT`, `PATCH`, `DELETE` uçları doğrudan Swagger'dan denenebilir.
+
+> **Not:** `PATCH /api/firsatlar/{id}/onay` ve `POST /api/kaynaklar/cek` uçları hem JWT `Bearer` token'ını hem de web arayüzünde açılmış yönetici oturum çerezini (`Identity.Application`) kabul eder.
+
+---
+
+## API Uç Noktaları
+
+Tüm korumalı API uçları kimlik doğrulama yoksa `401 Unauthorized`, rol yetersizse `403 Forbidden` döner.
+
+### Kimlik Doğrulama (`/api/auth`)
+
+| Metot | Yol | Yetki | Açıklama |
+| :--- | :--- | :--- | :--- |
+| `POST` | `/api/auth/register` | Herkese açık | Yeni `Kullanici` hesabı oluşturur ve JWT token döner (`201`). |
+| `POST` | `/api/auth/login` | Herkese açık | E-posta ve parola doğrular, 7 gün geçerli JWT token döner (`200`). |
+
+### Fırsatlar (`/api/firsatlar`)
+
+| Metot | Yol | Yetki | Açıklama |
+| :--- | :--- | :--- | :--- |
+| `GET` | `/api/firsatlar` | `Bearer` | Fırsatları son başvuru tarihine göre listeler. Öğrenci yalnızca `Onaylı` kayıtları görür; yönetici `?onayDurumu=` ile filtreleyebilir. |
+| `GET` | `/api/firsatlar/ara` | `Bearer` | Türkçe karakter duyarsız arama ve sayfalama (`kategori`, `sehir`, `arama`, `onayDurumu`, `sayfa`, `sayfaBoyutu`). |
+| `GET` | `/api/firsatlar/{id}` | `Bearer` | Fırsat detayını ve kullanıcının profiline göre uygunluk sonucunu döner. |
+| `POST` | `/api/firsatlar` | `Bearer` (`Yonetici`) | Yeni fırsat ilanı ekler (`201 Created`). |
+| `PUT` | `/api/firsatlar/{id}` | `Bearer` (`Yonetici`) | Mevcut fırsatın bilgilerini ve şartlarını günceller, `SonKontrolTarihi` alanını yeniler (`200 OK` / `404`). |
+| `DELETE` | `/api/firsatlar/{id}` | `Bearer` (`Yonetici`) | Belirtilen fırsatı siler (`204 No Content` / `404`). |
+| `PATCH` | `/api/firsatlar/{id}/onay` | `Bearer` veya Web Oturumu (`Yonetici`) | Fırsatın onay durumunu (`Onaylı`, `Onay Bekliyor`, `Reddedildi`) günceller (`200 OK`). |
+
+### Kategoriler, Profil, Kayıtlı Fırsatlar ve Kaynaklar
+
+| Metot | Yol | Yetki | Açıklama |
+| :--- | :--- | :--- | :--- |
+| `GET` | `/api/kategoriler` | `Bearer` | Sistemdeki fırsat kategorilerini listeler (`Burs`, `Staj`, `Etkinlik`, `Yarisma`). |
+| `GET` | `/api/profil` | `Bearer` | Giriş yapan kullanıcının profil bilgilerini ve eksik alanlarını getirir. |
+| `PUT` | `/api/profil` | `Bearer` | Giriş yapan kullanıcının profilini oluşturur veya günceller (`200 OK`). |
+| `GET` | `/api/kayitli-firsatlar` | `Bearer` | Kullanıcının kaydettiği fırsatları listeler. |
+| `POST` | `/api/kayitli-firsatlar` | `Bearer` | Fırsatı kullanıcının kayıtlı listesine ekler (`201 Created`; profil yoksa veya kayıt mevcutsa `409 Conflict`). |
+| `PATCH` | `/api/kayitli-firsatlar/{id}` | `Bearer` | Kayıtlı fırsatın başvuru durumunu (`İlgileniyorum`, `Hazırlanıyorum`, `Başvurdum`) ve kişisel notunu (en fazla 1000 karakter) günceller (`200 OK`). |
+| `DELETE` | `/api/kayitli-firsatlar/{id}` | `Bearer` | Kaydı kullanıcının kayıtlı listesinden çıkarır (`204 No Content`). |
+| `POST` | `/api/kaynaklar/cek` | `Bearer` veya Web Oturumu (`Yonetici`) | Tüm dış kaynak adaptörlerini çalıştırır; yeni adayları `Onay Bekliyor` kuyruğuna ekler, mevcut URL'leri tekilleştirir. |
+
+### Örnek `PUT` / `PATCH` / `DELETE` İstek Gövdeleri
+
+**Fırsat Güncelleme — `PUT /api/firsatlar/{id}` (`Yonetici`)**
+```json
+{
+  "firsatTuru": "Burs",
+  "baslik": "Güncellenmiş Lisans Başarı Bursu",
+  "aciklama": "Mühendislik öğrencileri için güncel burs duyurusu.",
+  "sonBasvuruTarihi": "2027-06-30T00:00:00Z",
+  "sehir": "Ankara",
+  "kaynakBaglantisi": "https://tubitak.gov.tr/",
+  "gerekliBolum": "Bilgisayar Mühendisliği, Yazılım Mühendisliği",
+  "gerekliSinif": "2. Sınıf, 3. Sınıf, 4. Sınıf",
+  "minNotOrtalamasi": 2.75,
+  "gerekliDilSeviyesi": "B1"
+}
 ```
-cd api/GencPusula.Web
-dotnet run
+
+**Onay Durumu Güncelleme — `PATCH /api/firsatlar/{id}/onay` (`Yonetici`)**
+```json
+{
+  "onayDurumu": "Onaylı"
+}
 ```
 
-Uygulama çalışırken API uç noktaları Swagger arayüzünden denenebilir. Swagger, ilk
-API denetleyicileri yazıldığında eklenecek ve `/swagger` adresinde açılacaktır.
+**Fırsat Silme — `DELETE /api/firsatlar/{id}` (`Yonetici`)**
+* Gövde gerektirmez; başarı durumunda `204 No Content` döner.
 
-## Mobil uygulama (Flutter)
+**Profil Oluşturma / Güncelleme — `PUT /api/profil`**
+```json
+{
+  "adSoyad": "Örnek Öğrenci",
+  "bolum": "Bilgisayar Mühendisliği",
+  "sinif": "3. Sınıf",
+  "ilgiAlanlari": "Web Geliştirme, Yapay Zeka",
+  "tercihEdilenTurler": "Burs, Staj",
+  "sehir": "Ankara",
+  "genelNotOrtalamasi": 3.25,
+  "yabanciDilSeviyesi": "B2 - Orta Üstü"
+}
+```
 
-1. `cd mobile/genc_pusula`
-2. `flutter pub get`
-3. API adresini ayarla: Android emülatöründe `http://10.0.2.2:<port>`, gerçek cihazda
-   bilgisayarın yerel IP adresi (`http://<ip>:<port>`). `localhost` mobil cihazda
-   çalışmaz, çünkü cihazın kendisini işaret eder.
-4. `flutter run`
+**Kayıtlı Fırsat Durum ve Not Güncelleme — `PATCH /api/kayitli-firsatlar/{id}`**
+```json
+{
+  "basvuruDurumu": "Hazırlanıyorum",
+  "kisiselNotlar": "Transkript ve referans mektubu hazırlandı."
+}
+```
 
-Mobil uygulama, verilere erişmek için her istekte JWT token'ını
-`Authorization: Bearer <token>` başlığıyla gönderir.
+---
 
-## API
+## Veri Kaynakları ve Atıf Notları
 
-- Tüm uç noktalar Swagger üzerinden test edilebilir.
-- Kimlik doğrulama JWT iledir: giriş uç noktasından token alınır, sonraki isteklerde
-  `Authorization: Bearer <token>` başlığı gönderilir.
-- Roller: `Yonetici` ve `Kullanici`. Yönetici uç noktaları yalnızca `Yonetici` rolüne
-  açıktır.
-- En az bir varlık için tam CRUD (listeleme, ekleme, güncelleme, silme) uç noktası
-  bulunur.
+Proje, yönetici tarafından `POST /api/kaynaklar/cek` ucu tetiklendiğinde `KaynakImportServisi` üzerinden aşağıdaki **17 herkese açık veri kaynağından** ilan adayları çeker:
 
-## Gizli bilgi politikası
+| Kategori | Kaynak | Adaptör | Veri Yöntemi | Kaynak Adresi |
+| :--- | :--- | :--- | :--- | :--- |
+| **Burs** | TÜBİTAK | `TubitakRssAdaptor` | RSS + detay koşul ayrıştırma | `https://tubitak.gov.tr/tr/rss.xml` |
+| **Burs** | Türk Eğitim Vakfı (TEV) | `TevAdaptor` | HTML duyuru ayrıştırma | `https://www.tev.org.tr/duyurular` |
+| **Staj** | Eleman.net | `JsonLdAdaptor.Eleman` | JSON-LD (`JobPosting`) | `https://www.eleman.net/is-ilanlari/stajyer` |
+| **Staj** | Yenibiriş | `JsonLdAdaptor.Yenibiris` | JSON-LD (`JobPosting`) | `https://www.yenibiris.com/is-ilanlari/staj` |
+| **Staj** | Youthall | `JsonLdAdaptor.Youthall` | Sitemap + JSON-LD (`JobPosting`) | `https://www.youthall.com/sitemap.tr-jobs.xml` |
+| **Staj** | Trendyol & Peak Games (Lever) | `LeverAdaptor` | Herkese açık Lever JSON API | `https://api.lever.co/v0/postings/{sirket}?mode=json` |
+| **Staj** | Dream Games (Greenhouse) | `GreenhouseAdaptor` | Herkese açık Greenhouse JSON API | `https://boards-api.greenhouse.io/v1/boards/{pano}/jobs?content=true` |
+| **Yarışma** | TEKNOFEST | `TeknofestHtmlAdaptor` | HTML ayrıştırma | `https://www.teknofest.org/tr/yarismalar/` |
+| **Yarışma** | Devpost | `DevpostAdaptor` | Herkese açık JSON API | `https://devpost.com/api/hackathons.json?status=open` |
+| **Yarışma** | Devfolio | `DevfolioAdaptor` | `__NEXT_DATA__` JSON ayrıştırma | `https://devfolio.co/hackathons` |
+| **Etkinlik** | Devlet Tiyatroları | `JsonLdAdaptor.DevletTiyatrolari` | Sitemap + JSON-LD (`TheaterEvent`) | `https://devtiyatro.gov.tr/plays-sitemap.xml` |
+| **Etkinlik** | etkinlik.io | `JsonLdAdaptor.EtkinlikIo` | Sitemap + JSON-LD (`Event`) | `https://etkinlik.io/sitemap/etkinlikler` |
+| **Etkinlik** | Kültür İstanbul (İBB) | `KulturIstanbulAdaptor` | WordPress REST API + JSON-LD (`Event`) | `https://kultur.istanbul/wp-json/wp/v2/event_listing` |
+| **Etkinlik** | Bursa Büyükşehir Belediyesi | `BursaAdaptor` | HTML etkinlik duyuruları | `https://www.bursa.bel.tr/` |
+| **Etkinlik** | Biletix | `BiletixAdaptor` | Etkinlik sitemap ayrıştırma | `https://www.biletix.com/wbtxapi/api/v1/siteMap/event` |
+| **Etkinlik** | Hacettepe Üniversitesi | `EtkinlikUniAdaptor.Hacettepe` | HTML etkinlik duyuruları | `https://etkinlikler.hacettepe.edu.tr/` |
+| **Etkinlik** | Marmara Üniversitesi | `EtkinlikUniAdaptor.Marmara` | HTML etkinlik duyuruları | `https://www.marmara.edu.tr/allevents` |
 
-Bağlantı dizesi, veritabanı parolası, JWT gizli anahtarı ve API anahtarları **depoya
-konmaz**. Geliştirme ortamında `dotnet user-secrets`, üretim ortamında ortam
-değişkenleri kullanılır. `appsettings.Development.json` ve `secrets.json` dosyaları
-`.gitignore` içindedir. Depo herkese açık olduğu için yanlışlıkla gönderilen bir sır
-kalıcı olarak açığa çıkmış sayılır; böyle bir durumda değer derhal değiştirilir.
+### Atıf, Doğruluk ve Kullanım İlkeleri
 
-## Roller
+* **Atıf ve yönlendirme:** Çekilen her kayıt, orijinal kurum/platform bağlantısını (`KaynakBaglantisi`) korur ve kullanıcıyı başvuru için doğrudan resmi kaynağa yönlendirir. İçeriklerin tüm hakları ilgili kurum ve platformlara aittir.
+* **Moderasyon kuyruğu:** Otomatik çekilen kayıtlar doğrudan öğrencilere gösterilmez; önce `Onay Bekliyor` durumunda kaydedilir ve yalnızca `Yonetici` onayından sonra yayına alınır.
+* **Tekilleştirme ve hata toleransı:** Kayıtlar normalize edilmiş kaynak URL'sine göre tekilleştirilir. Bir kaynak erişilemez olduğunda diğer adaptörler etkilenmeden çalışmaya devam eder.
+* **Tahmini son başvuru tarihleri:** Lever ve Greenhouse ilanlarında kaynakta son başvuru tarihi bulunmadığı durumlarda, yayım tarihine 45 gün eklenerek tahmini tarih hesaplanır ve bu durum ilan açıklamasında açıkça belirtilir.
+* **Örnek başlangıç verileri:** İlk kurulumda veritabanı boşsa `FirsatSeeder` tarafından 16 örnek kayıt eklenir. Demo amaçlı sentetik kayıtlar `https://example.com/?ornek=...` yer tutucu adreslerini kullanır.
 
-| Rol | Yetki |
-| --- | --- |
-| `Yonetici` | Fırsat ekleme, düzenleme, silme, onaylama; paneli kullanma |
-| `Kullanici` | Fırsatları görüntüleme, profil oluşturma, fırsat kaydetme, başvuru durumu tutma |
+---
+
+## Mobil Uygulama (Flutter)
+
+```bash
+cd mobile/genc_pusula
+flutter pub get
+flutter run
+```
+
+* API adresi Android emülatöründe `http://10.0.2.2:5017`, fiziksel cihazda ise bilgisayarın yerel ağ IP adresi (`http://<yerel-ip>:5017`) olarak ayarlanmalıdır (`localhost` mobil cihazın kendisini işaret eder).
+* Mobil istemci korumalı isteklerde `Authorization: Bearer <token>` başlığını kullanır.
+
+## Roller ve Gizli Bilgi Politikası
+
+| Rol | Yetkiler |
+| :--- | :--- |
+| `Yonetici` | Fırsat ekleme, düzenleme, silme, onaylama/reddetme, dış kaynaklardan veri çekme, tüm onay durumlarını görüntüleme |
+| `Kullanici` | Onaylı fırsatları listeleme/arama, profil oluşturma ve uygunluk görme, fırsat kaydetme, başvuru durumu/not ve kontrol listesi takibi |
+
+Veritabanı bağlantı dizesi, parolalar, `Jwt:Key` ve `Seed:AdminPassword` değerleri hiçbir zaman depoya eklenmez; geliştirme ortamında `dotnet user-secrets`, üretim ortamında ortam değişkenleri kullanılır.

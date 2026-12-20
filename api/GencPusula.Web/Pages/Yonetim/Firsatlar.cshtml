@@ -7,7 +7,10 @@
 
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 border-bottom pb-2 mb-4">
     <div>
-        <h2 class="fw-bold mb-0">Fırsat Yönetim Paneli</h2>
+        <div class="d-flex align-items-center gap-2">
+            <h2 class="fw-bold mb-0">Fırsat Yönetimi</h2>
+            <span class="badge bg-secondary">@Model.Firsatlar.Count kayıt</span>
+        </div>
         <p class="text-muted mb-0">Sistemdeki tüm fırsat ilanlarını onay durumlarıyla birlikte yönetebilirsiniz.</p>
     </div>
     <div class="d-flex flex-wrap gap-2">
@@ -21,7 +24,7 @@
 {
     <div class="alert alert-success alert-dismissible fade show" role="alert">
         @TempData["BasariMesaji"]
-        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Kapat"></button>
     </div>
 }
 
@@ -51,83 +54,87 @@
 
 @if (Model.Firsatlar.Count == 0)
 {
-    <div class="alert alert-info text-center py-4">
-        @if (!string.IsNullOrWhiteSpace(Model.SeciliOnayDurumu))
-        {
-            <h5 class="fw-bold mb-2">Seçilen Durumda Fırsat Bulunmuyor</h5>
-            <p class="mb-3">"@Model.SeciliOnayDurumu" durumunda kayıtlı bir fırsat ilanı yok.</p>
-            <a asp-page="/Yonetim/Firsatlar" class="btn btn-dark btn-sm">Tüm Kayıtları Göster</a>
-        }
-        else
-        {
-            <h5 class="fw-bold mb-2">Kayıtlı Fırsat Bulunmuyor</h5>
-            <p class="mb-3">Henüz sisteme eklenmiş bir fırsat ilanı yok.</p>
-            <a asp-page="/Yonetim/FirsatEkle" class="btn btn-dark btn-sm">İlk Fırsatı Ekle</a>
-        }
+    <div class="card shadow-sm border-0 bg-light text-center py-5">
+        <div class="card-body">
+            @if (!string.IsNullOrWhiteSpace(Model.SeciliOnayDurumu))
+            {
+                <h5 class="fw-bold mb-2">Seçilen Durumda Fırsat Bulunmuyor</h5>
+                <p class="text-muted mb-3">"@Model.SeciliOnayDurumu" durumunda kayıtlı bir fırsat ilanı yok.</p>
+                <a asp-page="/Yonetim/Firsatlar" class="btn btn-dark btn-sm">Tüm Kayıtları Göster</a>
+            }
+            else
+            {
+                <h5 class="fw-bold mb-2">Kayıtlı Fırsat Bulunmuyor</h5>
+                <p class="text-muted mb-3">Henüz sisteme eklenmiş bir fırsat ilanı yok.</p>
+                <a asp-page="/Yonetim/FirsatEkle" class="btn btn-dark btn-sm">İlk Fırsatı Ekle</a>
+            }
+        </div>
     </div>
 }
 else
 {
-    <div class="table-responsive">
-        <table class="table table-hover align-middle">
-            <thead>
-                <tr>
-                    <th>ID</th>
-                    <th>Tür</th>
-                    <th>Başlık</th>
-                    <th>Şehir</th>
-                    <th>Onay Durumu</th>
-                    <th>Son Başvuru</th>
-                    <th>Son Kontrol</th>
-                    <th>Kaynak</th>
-                    <th class="text-end">İşlemler</th>
-                </tr>
-            </thead>
-            <tbody>
-                @foreach (var firsat in Model.Firsatlar)
-                {
+    <div class="card shadow-sm">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
                     <tr>
-                        <td>@firsat.Id</td>
-                        <td><span class="badge bg-dark">@firsat.FirsatTuru</span></td>
-                        <td class="fw-semibold">@firsat.Baslik</td>
-                        <td>@firsat.Sehir</td>
-                        <td>
-                            <span class="badge @OnayDurumlari.RozetSinifiGetir(firsat.OnayDurumu)">@firsat.OnayDurumu</span>
-                        </td>
-                        <td>@firsat.SonBasvuruTarihi.ToString("dd.MM.yyyy")</td>
-                        <td>
-                            @(firsat.SonKontrolTarihi.HasValue ? firsat.SonKontrolTarihi.Value.ToString("dd.MM.yyyy") : "Belirtilmedi")
-                            @{
-                                var guncellik = GuncellikDurumu.Hesapla(firsat.SonKontrolTarihi);
-                            }
-                            <span class="badge @guncellik.Sinif">@guncellik.Etiket</span>
-                        </td>
-                        <td>
-                            @if (!string.IsNullOrWhiteSpace(firsat.KaynakBaglantisi))
-                            {
-                                <a href="@firsat.KaynakBaglantisi" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-link p-0">Bağlantı</a>
-                            }
-                            else
-                            {
-                                <span class="text-muted small">Yok</span>
-                            }
-                        </td>
-                        <td class="text-end">
-                            <div class="d-inline-flex gap-1">
-                                <a asp-page="/FirsatDetay" asp-route-id="@firsat.Id" class="btn btn-sm btn-outline-secondary">
-                                    Detay
-                                </a>
-                                <a asp-page="/Yonetim/FirsatDuzenle" asp-route-id="@firsat.Id" class="btn btn-sm btn-outline-primary">
-                                    Düzenle
-                                </a>
-                                <form method="post" asp-page-handler="Sil" asp-route-id="@firsat.Id" class="d-inline" onsubmit="return confirm('Bu fırsatı silmek istediğinize emin misiniz?');">
-                                    <button type="submit" class="btn btn-sm btn-outline-danger">Sil</button>
-                                </form>
-                            </div>
-                        </td>
+                        <th>ID</th>
+                        <th>Tür</th>
+                        <th>Başlık</th>
+                        <th>Şehir</th>
+                        <th>Onay Durumu</th>
+                        <th>Son Başvuru</th>
+                        <th>Son Kontrol</th>
+                        <th>Kaynak</th>
+                        <th class="text-end">İşlemler</th>
                     </tr>
-                }
-            </tbody>
-        </table>
+                </thead>
+                <tbody>
+                    @foreach (var firsat in Model.Firsatlar)
+                    {
+                        <tr>
+                            <td>@firsat.Id</td>
+                            <td><span class="badge bg-dark">@firsat.FirsatTuru</span></td>
+                            <td class="fw-semibold">@firsat.Baslik</td>
+                            <td>@firsat.Sehir</td>
+                            <td>
+                                <span class="badge @OnayDurumlari.RozetSinifiGetir(firsat.OnayDurumu)">@firsat.OnayDurumu</span>
+                            </td>
+                            <td>@firsat.SonBasvuruTarihi.ToString("dd.MM.yyyy")</td>
+                            <td>
+                                @(firsat.SonKontrolTarihi.HasValue ? firsat.SonKontrolTarihi.Value.ToString("dd.MM.yyyy") : "Belirtilmedi")
+                                @{
+                                    var guncellik = GuncellikDurumu.Hesapla(firsat.SonKontrolTarihi);
+                                }
+                                <span class="badge @guncellik.Sinif">@guncellik.Etiket</span>
+                            </td>
+                            <td>
+                                @if (!string.IsNullOrWhiteSpace(firsat.KaynakBaglantisi))
+                                {
+                                    <a href="@firsat.KaynakBaglantisi" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-link p-0">Bağlantı</a>
+                                }
+                                else
+                                {
+                                    <span class="text-muted small">Yok</span>
+                                }
+                            </td>
+                            <td class="text-end">
+                                <div class="d-inline-flex gap-1">
+                                    <a asp-page="/FirsatDetay" asp-route-id="@firsat.Id" class="btn btn-sm btn-outline-secondary">
+                                        Detay
+                                    </a>
+                                    <a asp-page="/Yonetim/FirsatDuzenle" asp-route-id="@firsat.Id" class="btn btn-sm btn-outline-dark">
+                                        Düzenle
+                                    </a>
+                                    <form method="post" asp-page-handler="Sil" asp-route-id="@firsat.Id" class="d-inline" onsubmit="return confirm('Bu fırsatı silmek istediğinize emin misiniz?');">
+                                        <button type="submit" class="btn btn-sm btn-outline-danger">Sil</button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
     </div>
 }

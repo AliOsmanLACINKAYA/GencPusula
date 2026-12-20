@@ -2,31 +2,31 @@
 @model GencPusula.Web.Pages.ProfilModel
 @{
     ViewData["Title"] = Model.KayitliProfilVarMi
-        ? (Model.Duzenle ? "Profili Düzenle" : "Öğrenci Profilim")
+        ? (Model.Duzenle ? "Profili Düzenle" : "Profilim")
         : "Profil Oluştur";
 }
 
-<div class="d-flex justify-content-between align-items-center border-bottom pb-2 mb-4">
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 border-bottom pb-2 mb-4">
     <div>
         <h2 class="fw-bold mb-0">
             @if (!Model.KayitliProfilVarMi)
             {
-                <span>Profil Oluşturma Ekranı</span>
+                <span>Profil Oluştur</span>
             }
             else if (Model.Duzenle)
             {
-                <span>Profil Düzenleme Ekranı</span>
+                <span>Profili Düzenle</span>
             }
             else
             {
-                <span>Öğrenci Profilim</span>
+                <span>Profilim</span>
             }
         </h2>
         <p class="text-muted mb-0">
             Bölüm, sınıf, ilgi alanları ve fırsat uygunluk değerlendirmesi bilgilerinizi buradan yönetebilirsiniz.
         </p>
     </div>
-    <div class="d-flex gap-2">
+    <div class="d-flex flex-wrap gap-2">
         @if (Model.KayitliProfilVarMi && !Model.Duzenle)
         {
             <a asp-page="/Profil" asp-route-Duzenle="true" class="btn btn-dark btn-sm">Profili Düzenle</a>
@@ -39,7 +39,7 @@
 {
     <div class="alert alert-success alert-dismissible fade show" role="alert">
         @TempData["BasariMesaji"]
-        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Kapat"></button>
     </div>
 }
 
@@ -69,11 +69,9 @@
 
 @if (Model.KayitliProfilVarMi && !Model.Duzenle)
 {
-    <div class="card shadow-sm border-0 mb-4">
-        <div class="card-header bg-white d-flex justify-content-between align-items-center py-3">
-            <div>
-                <h5 class="fw-bold mb-0">@(string.IsNullOrWhiteSpace(Model.Profil.AdSoyad) ? "İsimsiz Öğrenci" : Model.Profil.AdSoyad)</h5>
-            </div>
+    <div class="card shadow-sm mb-4">
+        <div class="card-header bg-white d-flex flex-wrap justify-content-between align-items-center gap-2 py-3">
+            <h5 class="fw-bold mb-0">@(string.IsNullOrWhiteSpace(Model.Profil.AdSoyad) ? "İsimsiz Öğrenci" : Model.Profil.AdSoyad)</h5>
             <span class="badge bg-dark">@Model.Profil.Sinif</span>
         </div>
         <div class="card-body p-4">
@@ -99,16 +97,13 @@
                 </div>
             </div>
         </div>
-        <div class="card-footer bg-light d-flex justify-content-end py-3">
-            <a asp-page="/Profil" asp-route-Duzenle="true" class="btn btn-primary btn-sm px-4">Bilgilerimi Düzenle</a>
-        </div>
     </div>
 }
 else
 {
     <div class="card shadow-sm border-0 bg-light">
         <div class="card-body p-4">
-            <form method="post">
+            <form method="post" novalidate>
                 <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
 
                 <h6 class="fw-bold text-uppercase text-secondary mb-3 border-bottom pb-2">1. Temel ve Akademik Bilgiler</h6>
@@ -118,12 +113,6 @@ else
                         <input asp-for="Profil.AdSoyad" class="form-control" placeholder="Örn: Ali Osman Laçinkaya" />
                         <span asp-validation-for="Profil.AdSoyad" class="text-danger small"></span>
                     </div>
-
-                    <!--<div class="col-md-6">
-                        <label asp-for="Profil.Universite" class="form-label fw-semibold"></label>
-                        <input asp-for="Profil.Universite" class="form-control" placeholder="Örn: Ankara Üniversitesi" />
-                        <span asp-validation-for="Profil.Universite" class="text-danger small"></span>
-                    </div> -->
 
                     <div class="col-md-6">
                         <label asp-for="Profil.Bolum" class="form-label fw-semibold"></label>
@@ -192,7 +181,7 @@ else
                         @if (Model.KayitliProfilVarMi)
                         {
                             <a asp-page="/Profil" class="btn btn-outline-secondary">İptal</a>
-                            <button type="submit" class="btn btn-primary px-4">Değişiklikleri Kaydet</button>
+                            <button type="submit" class="btn btn-dark px-4">Değişiklikleri Kaydet</button>
                         }
                         else
                         {

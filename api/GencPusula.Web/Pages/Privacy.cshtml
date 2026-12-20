@@ -1,8 +1,36 @@
 ﻿@page
 @model PrivacyModel
 @{
-    ViewData["Title"] = "Privacy Policy";
+    ViewData["Title"] = "Gizlilik Politikası";
 }
-<h1>@ViewData["Title"]</h1>
 
-<p>Use this page to detail your site's privacy policy.</p>
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 border-bottom pb-2 mb-4">
+    <div>
+        <h2 class="fw-bold mb-0">Gizlilik Politikası</h2>
+        <p class="text-muted mb-0">Genç Pusula üzerinde paylaşılan kullanıcı verilerinin işlenme esasları.</p>
+    </div>
+    <a asp-page="/Index" class="btn btn-outline-secondary btn-sm">Ana Sayfaya Dön</a>
+</div>
+
+<div class="card shadow-sm border-0 bg-light">
+    <div class="card-body p-4">
+        <h5 class="fw-bold mb-2">Toplanan Bilgiler</h5>
+        <p class="text-secondary small">
+            Genç Pusula hesabınızda yalnızca oturum açma bilgileri (e-posta), öğrenci profilinizde isteğe bağlı olarak
+            paylaştığınız akademik bilgiler (bölüm, sınıf, AGNO, yabancı dil seviyesi, şehir, ilgi alanları) ile
+            kaydettiğiniz fırsatlar, başvuru durumları, kişisel notlar ve kontrol listesi ilerlemeniz saklanır.
+        </p>
+
+        <h5 class="fw-bold mt-4 mb-2">Kullanım Amacı</h5>
+        <p class="text-secondary small">
+            Profil bilgileriniz yalnızca ilanların başvuru şartlarıyla uygunluğunuzu hesaplamak ve başvuru takibinizi
+            kişiselleştirmek amacıyla kullanılır. Verileriniz üçüncü taraflarla paylaşılmaz.
+        </p>
+
+        <h5 class="fw-bold mt-4 mb-2">Dış Kaynak Bağlantıları</h5>
+        <p class="text-secondary small mb-0">
+            Fırsat ilanlarındaki resmi kaynak bağlantıları ilgili kurum ve kuruluşların web sitelerine yönlendirir.
+            Başvuru işlemleri bu resmi kaynaklar üzerinden yürütülür.
+        </p>
+    </div>
+</div>

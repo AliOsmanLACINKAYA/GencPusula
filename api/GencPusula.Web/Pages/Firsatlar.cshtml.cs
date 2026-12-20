@@ -43,11 +43,11 @@ namespace GencPusula.Web.Pages
 
             if (!string.IsNullOrWhiteSpace(AramaMetni))
             {
-                var aranan = AramaMetni.Trim().ToLower();
+                var aranan = ApplicationDbContext.AramaNormalle(AramaMetni);
                 sorgu = sorgu.Where(f =>
-                    f.Baslik.ToLower().Contains(aranan) ||
-                    f.Aciklama.ToLower().Contains(aranan) ||
-                    f.Sehir.ToLower().Contains(aranan));
+                    ApplicationDbContext.Translate(f.Baslik, ApplicationDbContext.TurkceKarakterler, ApplicationDbContext.AsciiKarsiliklar).ToLower().Contains(aranan) ||
+                    ApplicationDbContext.Translate(f.Aciklama, ApplicationDbContext.TurkceKarakterler, ApplicationDbContext.AsciiKarsiliklar).ToLower().Contains(aranan) ||
+                    ApplicationDbContext.Translate(f.Sehir, ApplicationDbContext.TurkceKarakterler, ApplicationDbContext.AsciiKarsiliklar).ToLower().Contains(aranan));
             }
 
             if (!string.IsNullOrWhiteSpace(SeciliKategori))

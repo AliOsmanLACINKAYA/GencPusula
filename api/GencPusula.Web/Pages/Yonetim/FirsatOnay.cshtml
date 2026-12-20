@@ -2,19 +2,27 @@
 @using GencPusula.Web.Models
 @model GencPusula.Web.Pages.Yonetim.FirsatOnayModel
 @{
-    ViewData["Title"] = "Yönetici Onay Ekranı";
+    ViewData["Title"] = "Onay Bekleyenler";
 }
 
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 border-bottom pb-2 mb-4">
     <div>
-        <h2 class="fw-bold mb-0">Yönetici Onay Ekranı</h2>
+        <h2 class="fw-bold mb-0">Onay Bekleyenler</h2>
         <p class="text-muted mb-0">Onay bekleyen fırsat ilanlarını inceleyip onaylayabilir veya reddedebilirsiniz.</p>
     </div>
-    <a asp-page="/Yonetim/Firsatlar" class="btn btn-outline-dark btn-sm">Fırsat Yönetimine Dön</a>
+    <a asp-page="/Yonetim/Firsatlar" class="btn btn-outline-secondary btn-sm">Fırsat Yönetimine Dön</a>
 </div>
 
+@if (TempData["BasariMesaji"] != null)
+{
+    <div class="alert alert-success alert-dismissible fade show" role="alert">
+        @TempData["BasariMesaji"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Kapat"></button>
+    </div>
+}
+
 <div class="row g-3 mb-4">
-    <div class="col-4">
+    <div class="col-12 col-sm-4">
         <div class="card shadow-sm border-warning h-100">
             <div class="card-body py-3">
                 <div class="small text-muted">Onay Bekliyor</div>
@@ -22,21 +30,25 @@
             </div>
         </div>
     </div>
-    <div class="col-4">
-        <div class="card shadow-sm border-success h-100">
-            <div class="card-body py-3">
-                <div class="small text-muted">Onaylı</div>
-                <div class="fs-4 fw-bold text-success">@Model.OnayliSayisi</div>
+    <div class="col-12 col-sm-4">
+        <a asp-page="/Yonetim/Firsatlar" asp-route-SeciliOnayDurumu="@OnayDurumlari.Onayli" class="text-decoration-none">
+            <div class="card shadow-sm border-success h-100 kart-etkilesimli">
+                <div class="card-body py-3">
+                    <div class="small text-muted">Onaylı</div>
+                    <div class="fs-4 fw-bold text-success">@Model.OnayliSayisi</div>
+                </div>
             </div>
-        </div>
+        </a>
     </div>
-    <div class="col-4">
-        <div class="card shadow-sm border-danger h-100">
-            <div class="card-body py-3">
-                <div class="small text-muted">Reddedildi</div>
-                <div class="fs-4 fw-bold text-danger">@Model.ReddedilenSayisi</div>
+    <div class="col-12 col-sm-4">
+        <a asp-page="/Yonetim/Firsatlar" asp-route-SeciliOnayDurumu="@OnayDurumlari.Reddedildi" class="text-decoration-none">
+            <div class="card shadow-sm border-danger h-100 kart-etkilesimli">
+                <div class="card-body py-3">
+                    <div class="small text-muted">Reddedildi</div>
+                    <div class="fs-4 fw-bold text-danger">@Model.ReddedilenSayisi</div>
+                </div>
             </div>
-        </div>
+        </a>
     </div>
 </div>
 
@@ -55,7 +67,7 @@ else
     <div class="card shadow-sm">
         <div class="card-header bg-white d-flex justify-content-between align-items-center py-3">
             <h5 class="fw-bold mb-0">Onay Bekleyen İlanlar</h5>
-            <span class="badge bg-warning text-dark">@OnayDurumlari.OnayBekliyor</span>
+            <span class="badge bg-warning text-dark">@Model.OnayBekleyenler.Count kayıt</span>
         </div>
         <div class="table-responsive">
             <table class="table table-hover align-middle mb-0">
@@ -93,7 +105,7 @@ else
                                     <a asp-page="/FirsatDetay" asp-route-id="@firsat.Id" class="btn btn-outline-secondary btn-sm">
                                         İncele
                                     </a>
-                                    <a asp-page="/Yonetim/FirsatDuzenle" asp-route-id="@firsat.Id" class="btn btn-outline-primary btn-sm">
+                                    <a asp-page="/Yonetim/FirsatDuzenle" asp-route-id="@firsat.Id" class="btn btn-outline-dark btn-sm">
                                         Düzenle
                                     </a>
                                     @foreach (var (durum, etiket, sinif) in new[]
