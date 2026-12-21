@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
-import '../../cekirdek/tema/renkler.dart';
 import '../../cekirdek/bilesenler/uygulama_logosu.dart';
+import '../../cekirdek/tema/renkler.dart';
 
 class AcilisEkrani extends StatelessWidget {
   const AcilisEkrani({super.key});
@@ -14,7 +14,7 @@ class AcilisEkrani extends StatelessWidget {
           gradient: LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
-            colors: [Renkler.primaryDark, Renkler.primary],
+            colors: [Renkler.koyuBaslangic, Renkler.koyuBitis],
           ),
         ),
         child: const Center(
@@ -22,12 +22,12 @@ class AcilisEkrani extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               UygulamaLogosu(onDark: true),
-              SizedBox(height: 28),
+              SizedBox(height: 26),
               SizedBox(
-                width: 24,
-                height: 24,
+                width: 22,
+                height: 22,
                 child: CircularProgressIndicator(
-                  strokeWidth: 2.5,
+                  strokeWidth: 2.4,
                   color: Renkler.accent,
                 ),
               ),

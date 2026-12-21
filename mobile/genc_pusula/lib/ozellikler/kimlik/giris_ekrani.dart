@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../cekirdek/durum/uygulama_durumu.dart';
 import '../../cekirdek/yardimcilar/dogrulayicilar.dart';
+import '../../cekirdek/yardimcilar/mesaj.dart';
 import '../../cekirdek/bilesenler/uygulama_butonu.dart';
 import '../../cekirdek/bilesenler/kimlik_iskeleti.dart';
 import '../../cekirdek/bilesenler/metin_alani.dart';
@@ -11,10 +12,10 @@ class GirisEkrani extends StatefulWidget {
   const GirisEkrani({super.key});
 
   @override
-  State<GirisEkrani> createState() => _LoginScreenState();
+  State<GirisEkrani> createState() => _GirisEkraniState();
 }
 
-class _LoginScreenState extends State<GirisEkrani> {
+class _GirisEkraniState extends State<GirisEkrani> {
   final _formKey = GlobalKey<FormState>();
   final _email = TextEditingController();
   final _parola = TextEditingController();
@@ -35,15 +36,12 @@ class _LoginScreenState extends State<GirisEkrani> {
     try {
       await uygulamaDurumu.girisYap(_email.text.trim(), _parola.text);
     } catch (e) {
-      _hata(hataMesaji(e, 'Giriş yapılamadı. Tekrar dene.'));
+      if (mounted) {
+        mesajGoster(context, hataMesaji(e, 'Giriş yapılamadı. Tekrar dene.'));
+      }
     } finally {
       if (mounted) setState(() => _yukleniyor = false);
     }
-  }
-
-  void _hata(String mesaj) {
-    if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(mesaj)));
   }
 
   @override
@@ -65,7 +63,7 @@ class _LoginScreenState extends State<GirisEkrani> {
               textInputAction: TextInputAction.next,
               validator: epostaDogrula,
             ),
-            const SizedBox(height: 14),
+            const SizedBox(height: 10),
             UygulamaMetinAlani(
               controller: _parola,
               label: 'Parola',
@@ -85,15 +83,17 @@ class _LoginScreenState extends State<GirisEkrani> {
                 ),
               ),
             ),
-            const SizedBox(height: 20),
+            const SizedBox(height: 14),
             UygulamaButonu(
               label: 'Giriş yap',
+              icon: Icons.login_rounded,
               isLoading: _yukleniyor,
               onPressed: _girisYap,
             ),
-            TextButton(
+            TextButton.icon(
               onPressed: () => context.push('/register'),
-              child: const Text('Hesabın yok mu? Kayıt ol'),
+              icon: const Icon(Icons.person_add_alt_1_outlined, size: 16),
+              label: const Text('Hesabın yok mu? Kayıt ol'),
             ),
           ],
         ),

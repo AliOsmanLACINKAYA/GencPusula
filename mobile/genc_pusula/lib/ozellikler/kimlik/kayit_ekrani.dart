@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../cekirdek/durum/uygulama_durumu.dart';
 import '../../cekirdek/yardimcilar/dogrulayicilar.dart';
+import '../../cekirdek/yardimcilar/mesaj.dart';
 import '../../cekirdek/bilesenler/uygulama_butonu.dart';
 import '../../cekirdek/bilesenler/kimlik_iskeleti.dart';
 import '../../cekirdek/bilesenler/metin_alani.dart';
@@ -11,10 +12,10 @@ class KayitEkrani extends StatefulWidget {
   const KayitEkrani({super.key});
 
   @override
-  State<KayitEkrani> createState() => _RegisterScreenState();
+  State<KayitEkrani> createState() => _KayitEkraniState();
 }
 
-class _RegisterScreenState extends State<KayitEkrani> {
+class _KayitEkraniState extends State<KayitEkrani> {
   final _formKey = GlobalKey<FormState>();
   final _email = TextEditingController();
   final _parola = TextEditingController();
@@ -37,15 +38,12 @@ class _RegisterScreenState extends State<KayitEkrani> {
     try {
       await uygulamaDurumu.kayitOl(_email.text.trim(), _parola.text);
     } catch (e) {
-      _hata(hataMesaji(e, 'Kayıt yapılamadı. Tekrar dene.'));
+      if (mounted) {
+        mesajGoster(context, hataMesaji(e, 'Kayıt yapılamadı. Tekrar dene.'));
+      }
     } finally {
       if (mounted) setState(() => _yukleniyor = false);
     }
-  }
-
-  void _hata(String mesaj) {
-    if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(mesaj)));
   }
 
   @override
@@ -68,7 +66,7 @@ class _RegisterScreenState extends State<KayitEkrani> {
               textInputAction: TextInputAction.next,
               validator: epostaDogrula,
             ),
-            const SizedBox(height: 14),
+            const SizedBox(height: 10),
             UygulamaMetinAlani(
               controller: _parola,
               label: 'Parola',
@@ -87,7 +85,7 @@ class _RegisterScreenState extends State<KayitEkrani> {
                 ),
               ),
             ),
-            const SizedBox(height: 14),
+            const SizedBox(height: 10),
             UygulamaMetinAlani(
               controller: _parolaTekrar,
               label: 'Parola tekrar',
@@ -113,13 +111,14 @@ class _RegisterScreenState extends State<KayitEkrani> {
                 ),
               ),
             ),
-            const SizedBox(height: 20),
+            const SizedBox(height: 14),
             UygulamaButonu(
               label: 'Kayıt ol',
+              icon: Icons.how_to_reg_outlined,
               isLoading: _yukleniyor,
               onPressed: _kayitOl,
             ),
-            TextButton(
+            TextButton.icon(
               onPressed: () {
                 if (context.canPop()) {
                   context.pop();
@@ -127,7 +126,8 @@ class _RegisterScreenState extends State<KayitEkrani> {
                   context.go('/login');
                 }
               },
-              child: const Text('Hesabın var mı? Giriş yap'),
+              icon: const Icon(Icons.login_outlined, size: 16),
+              label: const Text('Hesabın var mı? Giriş yap'),
             ),
           ],
         ),
