@@ -1,11 +1,8 @@
-using System;
-using System.Collections.Generic;
-using System.Security.Claims;
-using System.Threading.Tasks;
 using GencPusula.Web.Data;
 using GencPusula.Web.Models;
 using GencPusula.Web.Services;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
@@ -16,56 +13,42 @@ namespace GencPusula.Web.Pages
     public class ProfilModel : PageModel
     {
         private readonly ApplicationDbContext _context;
+        private readonly IWebHostEnvironment _env;
 
-        public ProfilModel(ApplicationDbContext context)
+        public ProfilModel(ApplicationDbContext context, IWebHostEnvironment env)
         {
             _context = context;
+            _env = env;
         }
 
         [BindProperty]
         public KullaniciProfili Profil { get; set; } = new();
 
-        [BindProperty(SupportsGet = true)]
-        public bool Duzenle { get; set; }
+        [BindProperty]
+        public IFormFile? ProfilFotografi { get; set; }
+
+        [BindProperty]
+        public List<string> SeciliTurler { get; set; } = new();
+
+        public List<string> TurSecenekleri { get; set; } = new();
+        public List<string> SehirSecenekleri { get; set; } = new(SecenekListeleri.Sehirler);
+        public List<string> SinifSecenekleri { get; set; } = new(SecenekListeleri.Siniflar);
+        public List<string> BolumSecenekleri { get; set; } = new(SecenekListeleri.Bolumler);
+        public List<string> DilSecenekleri { get; set; } = new(SecenekListeleri.DilSeviyeleri);
 
         public bool KayitliProfilVarMi { get; set; }
-
         public List<string> EksikAlanlar => ProfilKurallari.EksikAlanlar(Profil);
 
-        public List<string> SinifSecenekleri { get; set; } = new()
-        {
-            "Hazırlık",
-            "1. Sınıf",
-            "2. Sınıf",
-            "3. Sınıf",
-            "4. Sınıf",
-            "5. Sınıf",
-            "6. Sınıf",
-            "Yüksek Lisans",
-            "Doktora",
-            "Mezun"
-        };
-
-        public List<string> DilSeviyesiSecenekleri { get; set; } = new()
-        {
-            "Belirtilmedi",
-            "A1 - Başlangıç",
-            "A2 - Temel",
-            "B1 - Orta Altı",
-            "B2 - Orta Üstü",
-            "C1 - İleri",
-            "C2 - Yetkin"
-        };
-
-        private string AktifKullaniciIdGetir()
-        {
-            return User.FindFirstValue(ClaimTypes.NameIdentifier) ?? string.Empty;
-        }
+        private static List<string> TurleriAyir(string? metin) =>
+            (metin ?? string.Empty)
+                .Split([',', ';', '/'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                .ToList();
 
         public async Task OnGetAsync()
         {
-            var kullaniciId = AktifKullaniciIdGetir();
-            var mevcutProfil = await _context.Set<KullaniciProfili>()
+            var kullaniciId = User.KullaniciId();
+            TurSecenekleri = await KategoriListesi.YukleAsync(_context);
+            var mevcutProfil = await _context.KullaniciProfilleri
                 .AsNoTracking()
                 .FirstOrDefaultAsync(p => p.KullaniciId == kullaniciId);
 
@@ -73,29 +56,46 @@ namespace GencPusula.Web.Pages
             {
                 Profil = mevcutProfil;
                 KayitliProfilVarMi = true;
+                SeciliTurler = TurleriAyir(mevcutProfil.TercihEdilenTurler);
             }
             else
             {
-                Profil = new KullaniciProfili
-                {
-                    KullaniciId = kullaniciId
-                };
-                KayitliProfilVarMi = false;
-                Duzenle = true;
+                Profil = new KullaniciProfili { KullaniciId = kullaniciId };
             }
         }
 
         public async Task<IActionResult> OnPostAsync()
         {
-            var kullaniciId = AktifKullaniciIdGetir();
+            var kullaniciId = User.KullaniciId();
+            var mevcutProfil = await _context.KullaniciProfilleri
+                .FirstOrDefaultAsync(p => p.KullaniciId == kullaniciId);
+
             Profil.KullaniciId = kullaniciId;
             ModelState.Remove("Profil.KullaniciId");
 
+            SeciliTurler = (SeciliTurler ?? new())
+                .Where(t => !string.IsNullOrWhiteSpace(t))
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .ToList();
+            Profil.TercihEdilenTurler = string.Join(", ", SeciliTurler);
+
+            var fotoVarMi = ProfilFotografi is { Length: > 0 };
+            if (fotoVarMi)
+            {
+                var fotoHatasi = ProfilFotografiYardimci.Dogrula(ProfilFotografi);
+                if (fotoHatasi != null)
+                    ModelState.AddModelError(nameof(ProfilFotografi), fotoHatasi);
+            }
+
             if (!ModelState.IsValid)
             {
-                KayitliProfilVarMi = await _context.Set<KullaniciProfili>()
-                    .AnyAsync(p => p.KullaniciId == kullaniciId);
-                Duzenle = true;
+                TurSecenekleri = await KategoriListesi.YukleAsync(_context);
+                KayitliProfilVarMi = mevcutProfil != null;
+                if (mevcutProfil != null)
+                {
+                    Profil.ProfilFotografiYolu = mevcutProfil.ProfilFotografiYolu;
+                    Profil.GuncellenmeTarihi = mevcutProfil.GuncellenmeTarihi;
+                }
                 return Page();
             }
 
@@ -103,20 +103,24 @@ namespace GencPusula.Web.Pages
             Profil.TercihEdilenTurler ??= string.Empty;
             Profil.Sehir ??= string.Empty;
 
-            var mevcutProfil = await _context.Set<KullaniciProfili>()
-                .FirstOrDefaultAsync(p => p.KullaniciId == kullaniciId);
+            var eskiFotoYolu = mevcutProfil?.ProfilFotografiYolu;
+            var yeniFotoYolu = eskiFotoYolu;
+
+            if (fotoVarMi)
+                yeniFotoYolu = await ProfilFotografiYardimci.KaydetAsync(ProfilFotografi!, _env.WebRootPath);
 
             if (mevcutProfil == null)
             {
                 Profil.Id = 0;
+                Profil.ProfilFotografiYolu = yeniFotoYolu;
                 Profil.GuncellenmeTarihi = DateTime.UtcNow;
-                _context.Set<KullaniciProfili>().Add(Profil);
+                _context.KullaniciProfilleri.Add(Profil);
                 TempData["BasariMesaji"] = "Profiliniz başarıyla oluşturuldu.";
             }
             else
             {
-                mevcutProfil.AdSoyad = Profil.AdSoyad;
-                //mevcutProfil.Universite = Profil.Universite;
+                mevcutProfil.Ad = Profil.Ad;
+                mevcutProfil.Soyad = Profil.Soyad;
                 mevcutProfil.Bolum = Profil.Bolum;
                 mevcutProfil.Sinif = Profil.Sinif;
                 mevcutProfil.IlgiAlanlari = Profil.IlgiAlanlari;
@@ -124,11 +128,16 @@ namespace GencPusula.Web.Pages
                 mevcutProfil.Sehir = Profil.Sehir;
                 mevcutProfil.GenelNotOrtalamasi = Profil.GenelNotOrtalamasi;
                 mevcutProfil.YabanciDilSeviyesi = Profil.YabanciDilSeviyesi;
+                mevcutProfil.ProfilFotografiYolu = yeniFotoYolu;
                 mevcutProfil.GuncellenmeTarihi = DateTime.UtcNow;
                 TempData["BasariMesaji"] = "Profil bilgileriniz başarıyla güncellendi.";
             }
 
             await _context.SaveChangesAsync();
+
+            if (eskiFotoYolu != yeniFotoYolu)
+                ProfilFotografiYardimci.Sil(eskiFotoYolu, _env.WebRootPath);
+
             return RedirectToPage("/Profil");
         }
     }

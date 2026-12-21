@@ -1,7 +1,7 @@
 # Hafta 9 — Test Sonuçları ve Hata Giderme Raporu
 
-**Tarih:** 17.12.2026  
-**Dal (Branch):** `hafta-09-test-ve-son-kontrol`  
+**Tarih:** 17.12.2026 (güncelleme: 21.12.2026)  
+**Dal (Branch):** `hafta-09-genel-duzenlemeler`  
 **Kapsam:** Kayıtlı fırsatlar, başvuru durumları, kontrol listesi, form doğrulamaları, hatalı girişler, boş sonuçlar, sayfa yönlendirmeleri ve öncelikli hata düzeltmeleri.
 
 ---
@@ -12,11 +12,15 @@
 | :--- | :---: | :---: | :---: | :---: |
 | Başlangıç (Hafta 9 öncesi) | 85 | 85 | 0 | 0 |
 | Düzeltme ve ek senaryolar sonrası | 97 | 97 | 0 | 0 |
+| Güncel (API/form ve ikon düzeltmeleri sonrası) | 120 | 120 | 0 | 0 |
 
-**Eklenen Test Sınıfları / Metodları (+12 test):**
-* `YonetimYetkiTests` (+5 test): Tüm `/Yonetim` sayfalarının `Yonetici` rolü zorunluluğu ve `/ErisimReddedildi` sayfasının HTTP `403` yanıtı.
-* `FirsatValidationTests` (+2 test): Diğer alanlar eksik/hatalıyken de geçmiş `SonBasvuruTarihi` için sunucu tarafı doğrulama hatası üretilmesi (`FirsatEkle` ve `FirsatDuzenle`).
-* `Hafta9SenaryoTests` (+5 test): `B4` (geçersiz başvuru durumu reddi — `KayitliFirsatlar` ve `FirsatDetay`), `F6` (1000 karakter sınırı aşan kişisel not reddi), `E5` (boş onay kuyruğu), `E6` (kaydı olmayan onay durumu filtresi).
+Mobil testler: **23 / 23** (`flutter test`). `flutter analyze` temiz, backend build 0 uyarı / 0 hata.
+
+**Güncel Test Sınıfları:**
+* `YonetimYetkiTestleri`: `/Yonetim` sayfalarının `Yonetici` rolü zorunluluğu ve `/ErisimReddedildi` sayfasının HTTP `403` yanıtı.
+* `FirsatDogrulamaTestleri`: `FirsatEkle` ve `FirsatDetay` düzenleme modunda boş/geçmiş `SonBasvuruTarihi` doğrulaması.
+* `SayfaSenaryoTestleri`: `B4` (geçersiz başvuru durumu reddi), `F6` (1000 karakter sınırı), `E6` (onay durumu filtresi), Türkçe uyumlu arama ve onaysız ilan kayıt kuralları.
+* `ApiVeUygunlukTestleri`, `YetkiVeGorunurlukTestleri`, `KaynakAdaptorlariTestleri`, `KaynakAdaptorlariDetayTestleri`, `KontrolListesiKurallariTestleri`, `KonumBolgeleriTestleri`.
 
 ---
 
@@ -39,9 +43,10 @@
 | :--- | :--- | :--- | :--- |
 | **Y2** | Yetkisiz `/Yonetim/...` erişiminde varsayılan İngilizce `AccessDenied` sayfasına `?ReturnUrl=%2FYonetim%2F...` ile yönlendirme yapılıyordu. | Türkçe `/ErisimReddedildi` (HTTP `403`) sayfası eklendi; `Program.cs` içinde `ConfigureApplicationCookie` ile temiz yönlendirme ve `/api` için doğrudan `403` yanıtı yapılandırıldı; `_Layout.cshtml` rol kontrolü sıkılaştırıldı. | Giderildi |
 | **F1** | `/Yonetim/FirsatEkle` formu boş gönderildiğinde `SonBasvuruTarihi` varsayılan 14 gün sonrasıyla dolu geldiği için uyarı çıkmıyordu. | `FirsatEkleModel` varsayılan tarihi kaldırıldı; tarih boş gönderildiğinde istemci ve sunucu tarafında `"Son başvuru tarihi zorunludur."` uyarısı eklendi. | Giderildi |
-| **F2** | Geçmiş `SonBasvuruTarihi` uyarısı diğer alanlar boşken görünmüyordu (`IValidatableObject` diğer kurallardan sonra çalışıyordu). | `FirsatEkle` ve `FirsatDuzenle` formlarına istemci `min` + `data-msg-min` kontrolü ve sunucu tarafı doğrudan geçmiş tarih kontrolü eklendi. | Giderildi |
-| **F4, F5** | `FirsatEkle`, `FirsatDuzenle` ve `Profil` formlarında AGNO ve doğrulama uyarıları İngilizce çıkıyordu. | `_ValidationScriptsPartial.cshtml` içine Türkçe jQuery Validation mesajları, `Program.cs` içine Türkçe `ModelBindingMessageProvider` mesajları eklendi; AGNO alanlarındaki çakışan `min`/`max` nitelikleri temizlendi. | Giderildi |
-| **L3** | `/KontrolListesi/{firsatId}` satırlarında işaretleme yalnızca onay kutusu (`checkbox`) ile yapılıyordu, ayrıca bir buton bulunmuyordu. | Onay kutusu işaretlendiğinde değişiklik anında kaydedildiği için ek bir butonun arayüzde gereksiz olacağına karar verilerek mevcut sade tasarım korundu. | Tasarım Kararı / Geçti |
-| **B4, F6, E5, E6** | F12 manipülasyonu veya canlı veritabanındaki kayıtları silme riski nedeniyle manuel olarak denenemedi. | `Hafta9SenaryoTests.cs` içinde bellek içi veritabanı kullanılarak tüm senaryolar otomatik testle doğrulandı. | Doğrulandı |
+| **F2** | Geçmiş `SonBasvuruTarihi` uyarısı diğer alanlar boşken görünmüyordu (`IValidatableObject` diğer kurallardan sonra çalışıyordu). | `FirsatEkle` ve `FirsatDetay` düzenleme formlarına sunucu tarafı doğrudan geçmiş tarih kontrolü eklendi. | Giderildi |
+| **F4, F5** | `FirsatEkle`, fırsat düzenleme ve `Profil` formlarında AGNO ve doğrulama uyarıları İngilizce çıkıyordu. | `_DogrulamaBetikleri.cshtml` içine Türkçe jQuery Validation mesajları, `Program.cs` içine Türkçe `ModelBindingMessageProvider` mesajları eklendi; AGNO alanlarındaki çakışan `min`/`max` nitelikleri temizlendi. | Giderildi |
+| **L3** | Kontrol listesi satırlarında işaretleme yalnızca onay kutusu (`checkbox`) ile yapılıyordu. | Onay kutusu işaretlendiğinde değişiklik anında kaydedilir; liste fırsat detayına taşındı, eski `/KontrolListesi/{firsatId}` adresi detaya yönlendirilir. | Tasarım Kararı / Geçti |
+| **B4, F6, E5, E6** | F12 manipülasyonu veya canlı veritabanındaki kayıtları silme riski nedeniyle manuel olarak denenemedi. | `SayfaSenaryoTestleri.cs` içinde bellek içi veritabanı kullanılarak tüm senaryolar otomatik testle doğrulandı. | Doğrulandı |
 | **F7** | ASP.NET Core Identity varsayılan `Login` ve `Register` sayfaları İngilizce görünüyordu. | Proje kapsamı ve zaman planı doğrultusunda Identity'nin yerleşik varsayılan sayfalarının korunmasına karar verildi. | Kapsam Dışı / Not Edildi |
+| **API / Form 400 hataları** | Fırsat ekleme/düzenleme formunda antiforgery token eksikliği nedeniyle POST istekleri `400` dönüyordu; API fırsat ekleme ucu fazla/null alanlarda ve Türkçe tarih formatında `400`/`500` verebiliyordu. | `_FirsatFormu` içine antiforgery token eklendi; API istek modeli (`FirsatIstegi`) ayrıldı, `dd.MM.yyyy` ve ISO tarih kabul edildi, `Yarışma` kategorisi normalize edildi, aşırı büyük sayfalama `500` hatası giderildi. | Giderildi |
 | **Y5** | Gönderim öncesi form doldurulurken `F5` yapıldığında alanlar sıfırlanıyor; gönderim sonrası `F5`'te mükerrer gönderim oluşmuyor. | Tarayıcının standart davranışıdır; Post-Redirect-Get (PRG) deseni doğru çalışmaktadır. | Geçti |

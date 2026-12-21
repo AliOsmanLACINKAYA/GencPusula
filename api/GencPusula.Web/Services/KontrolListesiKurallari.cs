@@ -1,10 +1,40 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
+using GencPusula.Web.Data;
 using GencPusula.Web.Models;
+using Microsoft.EntityFrameworkCore;
 
 namespace GencPusula.Web.Services
 {
     public static class KontrolListesiKurallari
     {
+        public static async Task<List<KontrolListesiMaddesi>> GetirVeyaOlusturAsync(ApplicationDbContext db, Firsat firsat)
+        {
+            var maddeler = await db.KontrolListesiMaddeleri
+                .AsNoTracking()
+                .Where(k => k.FirsatId == firsat.Id)
+                .OrderBy(k => k.SiraNo)
+                .ToListAsync();
+
+            if (maddeler.Count > 0) return maddeler;
+
+            var yeniMaddeler = SabitMaddeleriOlustur(firsat);
+            try
+            {
+                db.KontrolListesiMaddeleri.AddRange(yeniMaddeler);
+                await db.SaveChangesAsync();
+                return yeniMaddeler;
+            }
+            catch (DbUpdateException)
+            {
+                db.ChangeTracker.Clear();
+                return await db.KontrolListesiMaddeleri
+                    .AsNoTracking()
+                    .Where(k => k.FirsatId == firsat.Id)
+                    .OrderBy(k => k.SiraNo)
+                    .ToListAsync();
+            }
+        }
+
         public static List<KontrolListesiMaddesi> SabitMaddeleriOlustur(Firsat firsat)
         {
             var maddeler = new List<(string Baslik, string Aciklama)>();

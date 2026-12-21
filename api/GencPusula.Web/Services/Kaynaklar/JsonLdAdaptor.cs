@@ -4,8 +4,6 @@ using GencPusula.Web.Models;
 
 namespace GencPusula.Web.Services.Kaynaklar;
 
-// JSON-LD detayli kaynaklarin ortak adaptoru (Eleman, Yenibiris, Devlet Tiyatrolari, etkinlik.io).
-// Liste sayfasindan baglantilar regex ile alinir, detayda @type nesnesi ayristirilir.
 public class JsonLdAdaptor(
     string listeUrl,
     Regex baglantiRegex,
@@ -67,8 +65,8 @@ public class JsonLdAdaptor(
         var s = UygunlukKurallari.Sadele(metin);
         if (s.Contains("yuksek lisans")) return "Yüksek Lisans";
         if (s.Contains("doktora")) return "Doktora";
-        if (s.Contains("lisans")) return "Lisans";
         if (s.Contains("onlisans")) return "Önlisans";
+        if (s.Contains("lisans")) return "Lisans";
         return null;
     }
 
@@ -92,7 +90,6 @@ public class JsonLdAdaptor(
         new Regex(@"^(https://etkinlik\.io/etkinlik/\d+/[^/\s]+)$", RegexOptions.Compiled | RegexOptions.Multiline),
         ["Event"], "Etkinlik", azamiDetay: 12);
 
-    // Youthall: ilanlar yalniz sitemap'te; yalniz staj ilanlari alinir.
     public static bool StajKabulMu(JsonElement e)
     {
         var tur = KaynakYardimci.Alan(e, "employmentType") ?? "";

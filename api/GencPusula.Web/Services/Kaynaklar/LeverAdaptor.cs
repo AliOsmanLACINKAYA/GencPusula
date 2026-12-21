@@ -1,10 +1,9 @@
 using System.Text.Json;
 using GencPusula.Web.Models;
+using static GencPusula.Web.Services.Kaynaklar.KaynakYardimci;
 
 namespace GencPusula.Web.Services.Kaynaklar;
 
-// Lever: sirket ilanlari JSON API. Son basvuru tarihi kaynakta yok;
-// yayim tarihine (createdAt) 45 gun eklenir ve aciklamada belirtilir. Yalniz intern/staj ilanlari alinir.
 public class LeverAdaptor : IKaynakAdaptor
 {
     private static readonly string[] Sirketler = ["trendyol", "peakgames"];
@@ -73,7 +72,4 @@ public class LeverAdaptor : IKaynakAdaptor
 
         return DateTime.UtcNow.Date.AddDays(45);
     }
-
-    private static string? Alan(JsonElement el, string ad) =>
-        el.TryGetProperty(ad, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString() : null;
 }

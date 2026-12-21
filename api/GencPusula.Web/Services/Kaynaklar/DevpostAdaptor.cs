@@ -1,10 +1,10 @@
 using System.Globalization;
 using System.Text.Json;
 using GencPusula.Web.Models;
+using static GencPusula.Web.Services.Kaynaklar.KaynakYardimci;
 
 namespace GencPusula.Web.Services.Kaynaklar;
 
-// Devpost acik hackathon'lari: herkese acik JSON API (ayrica HTML ayrıştırma gerekmez).
 public class DevpostAdaptor : IKaynakAdaptor
 {
     public const string ApiUrl = "https://devpost.com/api/hackathons.json?status=open";
@@ -50,7 +50,6 @@ public class DevpostAdaptor : IKaynakAdaptor
         return liste;
     }
 
-    // "Oct 27 - Dec 22, 2026" / "Nov 11, 2026 - Jan 11, 2027" -> bitis tarihi
     public static DateTime? BitisTarihiParse(string? aralik)
     {
         if (string.IsNullOrWhiteSpace(aralik)) return null;
@@ -61,7 +60,4 @@ public class DevpostAdaptor : IKaynakAdaptor
             ? DateTime.SpecifyKind(d.Date, DateTimeKind.Utc)
             : null;
     }
-
-    private static string? Alan(JsonElement el, string ad) =>
-        el.TryGetProperty(ad, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString() : null;
 }

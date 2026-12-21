@@ -1,11 +1,10 @@
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using GencPusula.Web.Models;
+using static GencPusula.Web.Services.Kaynaklar.KaynakYardimci;
 
 namespace GencPusula.Web.Services.Kaynaklar;
 
-// Devfolio hackathon'lari: __NEXT_DATA__ icindeki name/slug/starts_at'li nesneler;
-// kayit bitisi settings.reg_ends_at alanindadir.
 public class DevfolioAdaptor : IKaynakAdaptor
 {
     public const string ListeUrl = "https://devfolio.co/hackathons";
@@ -69,7 +68,4 @@ public class DevfolioAdaptor : IKaynakAdaptor
             foreach (var p in el.EnumerateObject()) Yuru(p.Value);
         }
     }
-
-    private static string? Alan(JsonElement el, string ad) =>
-        el.TryGetProperty(ad, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString() : null;
 }

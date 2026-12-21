@@ -1,5 +1,5 @@
 using System.ComponentModel.DataAnnotations;
-using System.Security.Claims;
+using System.Globalization;
 using GencPusula.Web.Data;
 using GencPusula.Web.Models;
 using GencPusula.Web.Services;
@@ -20,34 +20,53 @@ public class FirsatlarController : ControllerBase
         _db = db;
     }
 
-    private string KullaniciId =>
-        User.FindFirstValue(ClaimTypes.NameIdentifier)
-        ?? User.FindFirstValue("sub")
-        ?? string.Empty;
-
-    private bool YoneticiMi => User.IsInRole(Roller.Yonetici);
-
-    private Task<KullaniciProfili?> ProfilGetirAsync() =>
-        _db.KullaniciProfilleri
-            .AsNoTracking()
-            .FirstOrDefaultAsync(p => p.KullaniciId == KullaniciId);
+    private bool YoneticiMi => User.YoneticiMi();
 
     private static IActionResult Bulunamadi() =>
         new NotFoundObjectResult(new { kod = "Bulunamadi", mesaj = "Fırsat bulunamadı." });
 
-    private static void Doldur(Firsat hedef, Firsat istek)
+    private static readonly CultureInfo TurkceKultur = CultureInfo.GetCultureInfo("tr-TR");
+
+    private static bool TarihCoz(string? metin, out DateTime tarih)
     {
-        hedef.FirsatTuru = istek.FirsatTuru;
-        hedef.Baslik = istek.Baslik;
-        hedef.Aciklama = istek.Aciklama;
-        hedef.SonBasvuruTarihi = DateTime.SpecifyKind(istek.SonBasvuruTarihi, DateTimeKind.Utc);
-        hedef.Sehir = istek.Sehir;
-        hedef.KaynakBaglantisi = istek.KaynakBaglantisi;
-        hedef.GerekliBolum = istek.GerekliBolum;
-        hedef.GerekliSinif = istek.GerekliSinif;
-        hedef.MinNotOrtalamasi = istek.MinNotOrtalamasi;
-        hedef.GerekliDilSeviyesi = istek.GerekliDilSeviyesi;
-        hedef.SonKontrolTarihi = DateTime.UtcNow;
+        tarih = default;
+        var deger = (metin ?? string.Empty).Trim();
+        if (deger.Length == 0) return false;
+
+        if (!DateTime.TryParse(deger, TurkceKultur, DateTimeStyles.None, out tarih)
+            && !DateTime.TryParse(deger, CultureInfo.InvariantCulture, DateTimeStyles.AllowWhiteSpaces, out tarih))
+            return false;
+
+        tarih = tarih.Date;
+        return true;
+    }
+
+    private async Task<Firsat?> IstekDogrulaAsync(FirsatIstegi istek)
+    {
+        var kategori = await FirsatKurallari.KategoriEsleAsync(_db, istek.FirsatTuru);
+        if (kategori is null)
+            ModelState.AddModelError(nameof(FirsatIstegi.FirsatTuru), FirsatKurallari.GecerliKategoriMesaji);
+
+        if (!TarihCoz(istek.SonBasvuruTarihi, out var tarih))
+            ModelState.AddModelError(nameof(FirsatIstegi.SonBasvuruTarihi), "Geçerli bir tarih giriniz.");
+        else if (tarih.Date < DateTime.Today)
+            ModelState.AddModelError(nameof(FirsatIstegi.SonBasvuruTarihi), "Son başvuru tarihi geçmiş olamaz.");
+
+        if (!ModelState.IsValid) return null;
+
+        return new Firsat
+        {
+            FirsatTuru = kategori!,
+            Baslik = istek.Baslik,
+            Aciklama = istek.Aciklama,
+            SonBasvuruTarihi = tarih.Date,
+            Sehir = istek.Sehir,
+            KaynakBaglantisi = istek.KaynakBaglantisi,
+            GerekliBolum = istek.GerekliBolum,
+            GerekliSinif = istek.GerekliSinif,
+            MinNotOrtalamasi = istek.MinNotOrtalamasi,
+            GerekliDilSeviyesi = istek.GerekliDilSeviyesi
+        };
     }
 
     [HttpGet]
@@ -57,12 +76,31 @@ public class FirsatlarController : ControllerBase
         var sorgu = _db.Firsatlar.AsNoTracking().AsQueryable().OnayDurumunaGore(YoneticiMi, onayDurumu);
 
         var firsatlar = await sorgu
-            .OrderBy(f => f.SonBasvuruTarihi)
+            .AktifOnceSirala()
             .ToListAsync();
 
-        var profil = await ProfilGetirAsync();
+        var profil = await _db.ProfilGetirAsync(User.KullaniciId());
 
         return Ok(firsatlar.Select(f => FirsatDto.Olustur(f, profil, YoneticiMi)).ToList());
+    }
+
+    [HttpGet("sehirler")]
+    [Authorize(AuthenticationSchemes = "Bearer")]
+    public async Task<IActionResult> Sehirler()
+    {
+        var sehirler = await _db.Firsatlar
+            .AsNoTracking()
+            .OnayDurumunaGore(YoneticiMi, null)
+            .Where(f => f.Sehir != "")
+            .Select(f => f.Sehir)
+            .Distinct()
+            .ToListAsync();
+
+        return Ok(sehirler
+            .Select(KonumBolgeleri.Normalle)
+            .Distinct()
+            .OrderBy(s => s)
+            .ToList());
     }
 
     [HttpGet("ara")]
@@ -81,36 +119,25 @@ public class FirsatlarController : ControllerBase
         var sorgu = _db.Firsatlar.AsNoTracking().AsQueryable().OnayDurumunaGore(YoneticiMi, onayDurumu);
 
         if (!string.IsNullOrWhiteSpace(kategori))
-        {
-            var kategoriAranan = ApplicationDbContext.AramaNormalle(kategori);
-            sorgu = sorgu.Where(f =>
-                ApplicationDbContext.Translate(f.FirsatTuru, ApplicationDbContext.TurkceKarakterler, ApplicationDbContext.AsciiKarsiliklar).ToLower().Contains(kategoriAranan));
-        }
+            sorgu = sorgu.KategoriIceren(kategori);
 
         if (!string.IsNullOrWhiteSpace(sehir))
-        {
-            var sehirAranan = ApplicationDbContext.AramaNormalle(sehir);
-            sorgu = sorgu.Where(f =>
-                ApplicationDbContext.Translate(f.Sehir, ApplicationDbContext.TurkceKarakterler, ApplicationDbContext.AsciiKarsiliklar).ToLower().Contains(sehirAranan));
-        }
+            sorgu = sorgu.SehirIceren(sehir);
 
         if (!string.IsNullOrWhiteSpace(arama))
-        {
-            var aranan = ApplicationDbContext.AramaNormalle(arama);
-            sorgu = sorgu.Where(f =>
-                ApplicationDbContext.Translate(f.Baslik, ApplicationDbContext.TurkceKarakterler, ApplicationDbContext.AsciiKarsiliklar).ToLower().Contains(aranan) ||
-                ApplicationDbContext.Translate(f.Aciklama, ApplicationDbContext.TurkceKarakterler, ApplicationDbContext.AsciiKarsiliklar).ToLower().Contains(aranan) ||
-                ApplicationDbContext.Translate(f.Sehir, ApplicationDbContext.TurkceKarakterler, ApplicationDbContext.AsciiKarsiliklar).ToLower().Contains(aranan));
-        }
+            sorgu = sorgu.AramaIceren(arama);
 
         var toplamKayit = await sorgu.CountAsync();
-        var kayitlar = await sorgu
-            .OrderBy(f => f.SonBasvuruTarihi)
-            .Skip((sayfa - 1) * sayfaBoyutu)
-            .Take(sayfaBoyutu)
-            .ToListAsync();
+        var atlama = (long)(sayfa - 1) * sayfaBoyutu;
+        var kayitlar = atlama > int.MaxValue
+            ? new List<Firsat>()
+            : await sorgu
+                .AktifOnceSirala()
+                .Skip((int)atlama)
+                .Take(sayfaBoyutu)
+                .ToListAsync();
 
-        var profil = await ProfilGetirAsync();
+        var profil = await _db.ProfilGetirAsync(User.KullaniciId());
 
         return Ok(new SayfaliFirsatCevabi
         {
@@ -124,40 +151,34 @@ public class FirsatlarController : ControllerBase
 
     [HttpPost]
     [Authorize(AuthenticationSchemes = "Bearer", Roles = Roller.Yonetici)]
-    public async Task<IActionResult> Ekle(Firsat istek)
+    public async Task<IActionResult> Ekle(FirsatIstegi istek)
     {
-        if (!await _db.Kategoriler.AnyAsync(k => k.Ad == istek.FirsatTuru))
-            ModelState.AddModelError(nameof(istek.FirsatTuru), "Geçerli bir kategori seçin.");
-
-        if (!ModelState.IsValid) return ValidationProblem(ModelState);
+        var kaynak = await IstekDogrulaAsync(istek);
+        if (kaynak is null) return ValidationProblem(ModelState);
 
         var firsat = new Firsat();
-        Doldur(firsat, istek);
+        FirsatKurallari.BilgileriUygula(firsat, kaynak);
 
         _db.Firsatlar.Add(firsat);
         await _db.SaveChangesAsync();
 
-        return StatusCode(201, FirsatDto.Olustur(firsat, null, YoneticiMi));
+        return StatusCode(201, FirsatDto.Olustur(firsat, await _db.ProfilGetirAsync(User.KullaniciId()), YoneticiMi));
     }
 
     [HttpPut("{id:int}")]
     [Authorize(AuthenticationSchemes = "Bearer", Roles = Roller.Yonetici)]
-    public async Task<IActionResult> Guncelle(int id, Firsat istek)
+    public async Task<IActionResult> Guncelle(int id, FirsatIstegi istek)
     {
         var firsat = await _db.Firsatlar.FindAsync(id);
-
         if (firsat is null) return Bulunamadi();
 
-        if (!await _db.Kategoriler.AnyAsync(k => k.Ad == istek.FirsatTuru))
-            ModelState.AddModelError(nameof(istek.FirsatTuru), "Geçerli bir kategori seçin.");
+        var kaynak = await IstekDogrulaAsync(istek);
+        if (kaynak is null) return ValidationProblem(ModelState);
 
-        if (!ModelState.IsValid) return ValidationProblem(ModelState);
-
-        Doldur(firsat, istek);
-
+        FirsatKurallari.BilgileriUygula(firsat, kaynak);
         await _db.SaveChangesAsync();
 
-        return Ok(FirsatDto.Olustur(firsat, null, YoneticiMi));
+        return Ok(FirsatDto.Olustur(firsat, await _db.ProfilGetirAsync(User.KullaniciId()), YoneticiMi));
     }
 
     [HttpDelete("{id:int}")]
@@ -165,12 +186,10 @@ public class FirsatlarController : ControllerBase
     public async Task<IActionResult> Sil(int id)
     {
         var firsat = await _db.Firsatlar.FindAsync(id);
-
         if (firsat is null) return Bulunamadi();
 
         _db.Firsatlar.Remove(firsat);
         await _db.SaveChangesAsync();
-
         return NoContent();
     }
 
@@ -184,13 +203,97 @@ public class FirsatlarController : ControllerBase
         if (!ModelState.IsValid) return ValidationProblem(ModelState);
 
         var firsat = await _db.Firsatlar.FindAsync(id);
-
         if (firsat is null) return Bulunamadi();
 
         firsat.OnayDurumu = istek.OnayDurumu;
         await _db.SaveChangesAsync();
 
-        return Ok(FirsatDto.Olustur(firsat, null, YoneticiMi));
+        return Ok(FirsatDto.Olustur(firsat, await _db.ProfilGetirAsync(User.KullaniciId()), YoneticiMi));
+    }
+
+    private async Task<Firsat?> GorunurFirsatGetirAsync(int id)
+    {
+        var firsat = await _db.Firsatlar.AsNoTracking().FirstOrDefaultAsync(f => f.Id == id);
+        return firsat is not null && (YoneticiMi || firsat.OnayDurumu == OnayDurumlari.Onayli)
+            ? firsat
+            : null;
+    }
+
+    [HttpGet("{id:int}/kontrol-listesi")]
+    [Authorize(AuthenticationSchemes = "Bearer")]
+    public async Task<IActionResult> KontrolListesi(int id)
+    {
+        var firsat = await GorunurFirsatGetirAsync(id);
+        if (firsat is null) return Bulunamadi();
+
+        var maddeler = await KontrolListesiKurallari.GetirVeyaOlusturAsync(_db, firsat);
+        var kullaniciId = User.KullaniciId();
+        var maddeIdleri = maddeler.Select(m => m.Id).ToList();
+        var ilerlemeler = await _db.KullaniciKontrolMaddeleri
+            .AsNoTracking()
+            .Where(k => k.KullaniciId == kullaniciId && maddeIdleri.Contains(k.KontrolListesiMaddesiId))
+            .ToListAsync();
+        var harita = ilerlemeler.ToDictionary(k => k.KontrolListesiMaddesiId);
+
+        return Ok(maddeler
+            .Select(m => KontrolMaddesiDto.Olustur(m, harita.GetValueOrDefault(m.Id)))
+            .ToList());
+    }
+
+    [HttpPatch("{id:int}/kontrol-listesi/{maddeId:int}")]
+    [Authorize(AuthenticationSchemes = "Bearer")]
+    public async Task<IActionResult> KontrolMaddesiDegistir(int id, int maddeId)
+    {
+        var firsat = await GorunurFirsatGetirAsync(id);
+        if (firsat is null) return Bulunamadi();
+
+        var madde = await _db.KontrolListesiMaddeleri
+            .AsNoTracking()
+            .FirstOrDefaultAsync(m => m.Id == maddeId && m.FirsatId == id);
+        if (madde is null) return Bulunamadi();
+
+        var kullaniciId = User.KullaniciId();
+        var ilerleme = await _db.KullaniciKontrolMaddeleri
+            .FirstOrDefaultAsync(k => k.KullaniciId == kullaniciId && k.KontrolListesiMaddesiId == maddeId);
+        if (ilerleme is null)
+        {
+            ilerleme = new KullaniciKontrolMaddesi
+            {
+                KullaniciId = kullaniciId,
+                KontrolListesiMaddesiId = maddeId
+            };
+            _db.KullaniciKontrolMaddeleri.Add(ilerleme);
+        }
+
+        ilerleme.TamamlandiMi = !ilerleme.TamamlandiMi;
+        ilerleme.TamamlanmaTarihi = ilerleme.TamamlandiMi ? DateTime.UtcNow : null;
+        await _db.SaveChangesAsync();
+
+        return Ok(KontrolMaddesiDto.Olustur(madde, ilerleme));
+    }
+
+    [HttpDelete("{id:int}/kontrol-listesi")]
+    [Authorize(AuthenticationSchemes = "Bearer")]
+    public async Task<IActionResult> KontrolListesiSifirla(int id)
+    {
+        var firsat = await GorunurFirsatGetirAsync(id);
+        if (firsat is null) return Bulunamadi();
+
+        var kullaniciId = User.KullaniciId();
+        var maddeIdleri = await _db.KontrolListesiMaddeleri
+            .Where(m => m.FirsatId == id)
+            .Select(m => m.Id)
+            .ToListAsync();
+        var kayitlar = await _db.KullaniciKontrolMaddeleri
+            .Where(k => k.KullaniciId == kullaniciId && maddeIdleri.Contains(k.KontrolListesiMaddesiId))
+            .ToListAsync();
+        if (kayitlar.Count > 0)
+        {
+            _db.KullaniciKontrolMaddeleri.RemoveRange(kayitlar);
+            await _db.SaveChangesAsync();
+        }
+
+        return NoContent();
     }
 
     [HttpGet("{id:int}")]
@@ -204,16 +307,53 @@ public class FirsatlarController : ControllerBase
         if (firsat is null || (!YoneticiMi && firsat.OnayDurumu != OnayDurumlari.Onayli))
             return Bulunamadi();
 
-        var profil = await ProfilGetirAsync();
-
+        var profil = await _db.ProfilGetirAsync(User.KullaniciId());
         return Ok(FirsatDto.Olustur(firsat, profil, YoneticiMi));
     }
 }
 
+public class FirsatIstegi
+{
+    [Required(ErrorMessage = "Fırsat türü zorunludur.")]
+    [StringLength(50, ErrorMessage = "Fırsat türü en fazla 50 karakter olabilir.")]
+    public string FirsatTuru { get; set; } = string.Empty;
+
+    [Required(ErrorMessage = "Başlık alanı zorunludur.")]
+    [StringLength(200, ErrorMessage = "Başlık en fazla 200 karakter olabilir.")]
+    public string Baslik { get; set; } = string.Empty;
+
+    [Required(ErrorMessage = "Açıklama alanı zorunludur.")]
+    public string Aciklama { get; set; } = string.Empty;
+
+    [Required(ErrorMessage = "Son başvuru tarihi zorunludur.")]
+    public string SonBasvuruTarihi { get; set; } = string.Empty;
+
+    [Required(ErrorMessage = "Şehir / bölge bilgisi zorunludur.")]
+    [StringLength(100, ErrorMessage = "Şehir / bölge bilgisi en fazla 100 karakter olabilir.")]
+    public string Sehir { get; set; } = string.Empty;
+
+    [Required(ErrorMessage = "Kaynak bağlantısı zorunludur.")]
+    [Url(ErrorMessage = "Geçerli bir web adresi (http:// veya https://) giriniz.")]
+    [StringLength(500, ErrorMessage = "Kaynak bağlantısı en fazla 500 karakter olabilir.")]
+    public string KaynakBaglantisi { get; set; } = string.Empty;
+
+    [StringLength(250, ErrorMessage = "Bölüm şartı en fazla 250 karakter olabilir.")]
+    public string? GerekliBolum { get; set; }
+
+    [StringLength(100, ErrorMessage = "Sınıf şartı en fazla 100 karakter olabilir.")]
+    public string? GerekliSinif { get; set; }
+
+    [Range(0.00, 4.00, ErrorMessage = "Minimum not ortalaması 0.00 ile 4.00 arasında olmalıdır.")]
+    public decimal? MinNotOrtalamasi { get; set; }
+
+    [StringLength(50, ErrorMessage = "Yabancı dil şartı en fazla 50 karakter olabilir.")]
+    public string? GerekliDilSeviyesi { get; set; }
+}
+
 public class OnayIstegi
 {
-    [Required]
-    [MaxLength(20)]
+    [Required(ErrorMessage = "Onay durumu zorunludur.")]
+    [MaxLength(20, ErrorMessage = "Onay durumu en fazla 20 karakter olabilir.")]
     public string OnayDurumu { get; set; } = string.Empty;
 }
 
@@ -226,16 +366,15 @@ public class FirsatDto
     public string Sehir { get; set; } = string.Empty;
     public DateTime SonBasvuruTarihi { get; set; }
     public DateTime? SonKontrolTarihi { get; set; }
-    public string GuncellikEtiketi { get; set; } = string.Empty;
     public string KaynakBaglantisi { get; set; } = string.Empty;
-    public string OnayDurumu { get; set; } = string.Empty;
+    public string? OnayDurumu { get; set; }
     public string? GerekliBolum { get; set; }
     public string? GerekliSinif { get; set; }
     public decimal? MinNotOrtalamasi { get; set; }
     public string? GerekliDilSeviyesi { get; set; }
     public UygunlukDto Uygunluk { get; set; } = new();
 
-    public static FirsatDto Olustur(Firsat firsat, KullaniciProfili? profil, bool sonKontroluGoster = false)
+    public static FirsatDto Olustur(Firsat firsat, KullaniciProfili? profil, bool yoneticiMi = false)
     {
         var sonuc = UygunlukKurallari.Degerlendir(firsat, profil);
 
@@ -245,23 +384,16 @@ public class FirsatDto
             Baslik = firsat.Baslik,
             Aciklama = firsat.Aciklama,
             FirsatTuru = firsat.FirsatTuru,
-            Sehir = firsat.Sehir,
+            Sehir = KonumBolgeleri.Normalle(firsat.Sehir),
             SonBasvuruTarihi = firsat.SonBasvuruTarihi,
-            SonKontrolTarihi = sonKontroluGoster ? firsat.SonKontrolTarihi : null,
-            GuncellikEtiketi = GuncellikDurumu.Hesapla(firsat.SonKontrolTarihi).Etiket,
+            SonKontrolTarihi = yoneticiMi ? firsat.SonKontrolTarihi : null,
             KaynakBaglantisi = firsat.KaynakBaglantisi,
-            OnayDurumu = firsat.OnayDurumu,
+            OnayDurumu = yoneticiMi ? firsat.OnayDurumu : null,
             GerekliBolum = firsat.GerekliBolum,
             GerekliSinif = firsat.GerekliSinif,
             MinNotOrtalamasi = firsat.MinNotOrtalamasi,
             GerekliDilSeviyesi = firsat.GerekliDilSeviyesi,
-            Uygunluk = new UygunlukDto
-            {
-                Durum = sonuc.Durum,
-                Neden = sonuc.Neden,
-                ProfilUyarilari = sonuc.ProfilUyarilari,
-                IlanUyarilari = sonuc.IlanUyarilari
-            }
+            Uygunluk = UygunlukDto.Olustur(sonuc)
         };
     }
 }
@@ -272,6 +404,38 @@ public class UygunlukDto
     public string Neden { get; set; } = string.Empty;
     public List<string> ProfilUyarilari { get; set; } = new();
     public List<string> IlanUyarilari { get; set; } = new();
+    public List<string> Karsilananlar { get; set; } = new();
+    public List<string> Karsilanmayanlar { get; set; } = new();
+
+    public static UygunlukDto Olustur(UygunlukSonucu sonuc) => new()
+    {
+        Durum = sonuc.Durum,
+        Neden = sonuc.Neden,
+        ProfilUyarilari = sonuc.ProfilUyarilari,
+        IlanUyarilari = sonuc.IlanUyarilari,
+        Karsilananlar = sonuc.Karsilananlar,
+        Karsilanmayanlar = sonuc.Karsilanmayanlar
+    };
+}
+
+public class KontrolMaddesiDto
+{
+    public int Id { get; set; }
+    public string Baslik { get; set; } = string.Empty;
+    public string? Aciklama { get; set; }
+    public bool TamamlandiMi { get; set; }
+    public DateTime? TamamlanmaTarihi { get; set; }
+
+    public static KontrolMaddesiDto Olustur(
+        KontrolListesiMaddesi madde,
+        KullaniciKontrolMaddesi? ilerleme) => new()
+    {
+        Id = madde.Id,
+        Baslik = madde.Baslik,
+        Aciklama = madde.Aciklama,
+        TamamlandiMi = ilerleme?.TamamlandiMi == true,
+        TamamlanmaTarihi = ilerleme?.TamamlandiMi == true ? ilerleme.TamamlanmaTarihi : null
+    };
 }
 
 public class SayfaliFirsatCevabi

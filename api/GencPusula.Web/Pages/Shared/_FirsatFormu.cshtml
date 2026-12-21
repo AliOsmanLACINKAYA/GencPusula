@@ -1,0 +1,152 @@
+@using GencPusula.Web.Models
+@model GencPusula.Web.ViewModels.FirsatFormGorunumu
+@{
+    var dilSecenekleri = new List<(string Deger, string Etiket)>
+    {
+        ("", "Şart Belirtilmedi"),
+        ("A1", "A1 - Başlangıç"),
+        ("A2", "A2 - Temel"),
+        ("B1", "B1 - Orta Altı"),
+        ("B2", "B2 - Orta Üstü"),
+        ("C1", "C1 - İleri"),
+        ("C2", "C2 - Yetkin")
+    };
+    var mevcutDil = Model.Firsat.GerekliDilSeviyesi?.Trim();
+    if (!string.IsNullOrWhiteSpace(mevcutDil) && dilSecenekleri.All(d => d.Deger != mevcutDil))
+        dilSecenekleri.Add((mevcutDil, mevcutDil));
+}
+
+<form id="@Model.FormId" method="post" action="@Model.FormAction" novalidate>
+    @Html.AntiForgeryToken()
+    <div class="d-flex align-items-start justify-content-between gap-2 mb-2">
+        <input asp-for="Firsat.Baslik" class="gp-detay-baslik-alan" placeholder="Fırsat başlığı" />
+        <div class="d-flex align-items-center gap-2">
+            @if (!string.IsNullOrWhiteSpace(Model.VazgecUrl))
+            {
+                <a href="@Model.VazgecUrl" class="btn btn-outline-secondary btn-sm text-nowrap">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M18 6 6 18M6 6l12 12"/>
+                    </svg>
+                    Vazgeç
+                </a>
+            }
+            <button type="submit" class="btn btn-dark btn-sm text-nowrap">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2Z"/><path d="M17 21v-8H7v8M7 3v5h8"/>
+                </svg>
+                @Model.KaydetMetni
+            </button>
+        </div>
+    </div>
+    <span asp-validation-for="Firsat.Baslik" class="text-danger small d-block mb-2"></span>
+    <div asp-validation-summary="ModelOnly" class="text-danger small mb-2"></div>
+
+    <div class="gp-profil-grid">
+        <div class="gp-profil-oge">
+            <div class="gp-bilgi-etiket">Fırsat Türü</div>
+            <div class="d-flex flex-wrap gap-2">
+                @for (var i = 0; i < Model.Kategoriler.Count; i++)
+                {
+                    var kategori = Model.Kategoriler[i];
+                    var turId = $"{Model.FormId}-tur-{i}";
+                    <input type="radio" class="tur-onay" id="@turId" name="Firsat.FirsatTuru" value="@kategori" checked="@(Model.Firsat.FirsatTuru == kategori)" autocomplete="off" />
+                    <label class="tur-ikon @KategoriGorselleri.RenkSinifi(kategori)" for="@turId" title="@KategoriGorselleri.GorunenAd(kategori)" aria-label="@KategoriGorselleri.GorunenAd(kategori)">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            @Html.Raw(KategoriGorselleri.IkonYolu(kategori))
+                        </svg>
+                    </label>
+                }
+            </div>
+            <span asp-validation-for="Firsat.FirsatTuru" class="text-danger small"></span>
+        </div>
+
+        <div class="gp-profil-oge">
+            <label asp-for="Firsat.Sehir" class="gp-bilgi-etiket"></label>
+            <input asp-for="Firsat.Sehir" list="firsatSehirSecenekleri" class="gp-profil-alan" placeholder="Şehir seçin veya yazın..." autocomplete="off" />
+            <datalist id="firsatSehirSecenekleri">
+                @foreach (var sehir in SecenekListeleri.Sehirler)
+                {
+                    <option value="@sehir"></option>
+                }
+            </datalist>
+            <span asp-validation-for="Firsat.Sehir" class="text-danger small"></span>
+        </div>
+
+        <div class="gp-profil-oge">
+            <label asp-for="Firsat.SonBasvuruTarihi" class="gp-bilgi-etiket"></label>
+            <input asp-for="Firsat.SonBasvuruTarihi"
+                   type="text"
+                   inputmode="numeric"
+                   class="gp-profil-alan"
+                   value="@(Model.Firsat.SonBasvuruTarihi == default ? "" : Model.Firsat.SonBasvuruTarihi.ToString("dd.MM.yyyy"))"
+                   placeholder="GG.AA.YYYY"
+                   maxlength="10"
+                   autocomplete="off"
+                   data-date-mask="true"
+                   data-msg-min="Son başvuru tarihi geçmiş olamaz." />
+            <span asp-validation-for="Firsat.SonBasvuruTarihi" class="text-danger small"></span>
+        </div>
+
+        <div class="gp-profil-oge">
+            <label asp-for="Firsat.KaynakBaglantisi" class="gp-bilgi-etiket"></label>
+            <input asp-for="Firsat.KaynakBaglantisi" type="url" class="gp-profil-alan" placeholder="https://ornek.com/duyuru" />
+            <span asp-validation-for="Firsat.KaynakBaglantisi" class="text-danger small"></span>
+        </div>
+    </div>
+
+    <div class="gp-profil-oge mt-3">
+        <label asp-for="Firsat.Aciklama" class="gp-bilgi-etiket"></label>
+        <textarea asp-for="Firsat.Aciklama" class="gp-profil-alan" rows="5" data-auto-grow="true" placeholder="Fırsat hakkında detaylı bilgi..."></textarea>
+        <span asp-validation-for="Firsat.Aciklama" class="text-danger small"></span>
+    </div>
+
+    <h6 class="fw-bold mb-2 mt-4" style="font-size: 1rem;">Başvuru Şartları</h6>
+    <div class="gp-profil-grid">
+        <div class="gp-profil-oge">
+            <label asp-for="Firsat.GerekliBolum" class="gp-bilgi-etiket"></label>
+            <input asp-for="Firsat.GerekliBolum" list="firsatBolumSecenekleri" class="gp-profil-alan" placeholder="Bölüm seçin veya yazın..." autocomplete="off" />
+            <datalist id="firsatBolumSecenekleri">
+                @foreach (var bolum in SecenekListeleri.Bolumler)
+                {
+                    <option value="@bolum"></option>
+                }
+            </datalist>
+            <span asp-validation-for="Firsat.GerekliBolum" class="text-danger small"></span>
+        </div>
+
+        <div class="gp-profil-oge">
+            <label asp-for="Firsat.GerekliSinif" class="gp-bilgi-etiket"></label>
+            <input asp-for="Firsat.GerekliSinif" list="firsatSinifSecenekleri" class="gp-profil-alan" placeholder="Sınıf seçin veya yazın..." autocomplete="off" />
+            <datalist id="firsatSinifSecenekleri">
+                @foreach (var sinif in SecenekListeleri.Siniflar)
+                {
+                    <option value="@sinif"></option>
+                }
+            </datalist>
+            <span asp-validation-for="Firsat.GerekliSinif" class="text-danger small"></span>
+        </div>
+
+        <div class="gp-profil-oge">
+            <label asp-for="Firsat.MinNotOrtalamasi" class="gp-bilgi-etiket"></label>
+            <input asp-for="Firsat.MinNotOrtalamasi"
+                   type="number"
+                   step="0.01"
+                   class="gp-profil-alan"
+                   placeholder="Örn: 2.50"
+                   data-val-number="Geçerli bir sayısal not ortalaması giriniz."
+                   data-msg-step="En fazla iki ondalık basamak giriniz." />
+            <span asp-validation-for="Firsat.MinNotOrtalamasi" class="text-danger small"></span>
+        </div>
+
+        <div class="gp-profil-oge">
+            <label asp-for="Firsat.GerekliDilSeviyesi" class="gp-bilgi-etiket"></label>
+            <select asp-for="Firsat.GerekliDilSeviyesi" class="form-select gp-profil-alan">
+                @foreach (var secenek in dilSecenekleri)
+                {
+                    <option value="@secenek.Deger" selected="@(Model.Firsat.GerekliDilSeviyesi == secenek.Deger)">@secenek.Etiket</option>
+                }
+            </select>
+            <span asp-validation-for="Firsat.GerekliDilSeviyesi" class="text-danger small"></span>
+        </div>
+    </div>
+</form>

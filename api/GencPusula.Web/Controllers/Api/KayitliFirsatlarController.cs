@@ -1,7 +1,7 @@
 using System.ComponentModel.DataAnnotations;
-using System.Security.Claims;
 using GencPusula.Web.Data;
 using GencPusula.Web.Models;
+using GencPusula.Web.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -20,16 +20,7 @@ public class KayitliFirsatlarController : ControllerBase
         _db = db;
     }
 
-    private string KullaniciId =>
-        User.FindFirstValue(ClaimTypes.NameIdentifier)
-        ?? User.FindFirstValue("sub")
-        ?? string.Empty;
-
-    private Task<int?> ProfilIdGetirAsync() =>
-        _db.KullaniciProfilleri
-            .Where(p => p.KullaniciId == KullaniciId)
-            .Select(p => (int?)p.Id)
-            .FirstOrDefaultAsync();
+    private bool YoneticiMi => User.YoneticiMi();
 
     private static IActionResult Bulunamadi(string mesaj) =>
         new NotFoundObjectResult(new { kod = "Bulunamadi", mesaj });
@@ -45,19 +36,19 @@ public class KayitliFirsatlarController : ControllerBase
     [HttpGet]
     public async Task<IActionResult> Listele()
     {
-        var profilId = await ProfilIdGetirAsync();
-        if (profilId is null)
-            return Ok(new List<KayitliFirsatDto>());
+        var profil = await _db.ProfilGetirAsync(User.KullaniciId());
+        if (profil is null) return Ok(new List<KayitliFirsatDto>());
 
         var kayitlar = await _db.BasvuruKayitlari
             .AsNoTracking()
             .Include(b => b.Firsat)
-            .Where(b => b.KullaniciProfiliId == profilId)
+            .Where(b => b.KullaniciProfiliId == profil.Id
+                && (YoneticiMi || b.Firsat!.OnayDurumu == OnayDurumlari.Onayli))
             .OrderByDescending(b => b.KayitTarihi)
             .ToListAsync();
 
         return Ok(kayitlar
-            .Select(k => KayitliFirsatDto.Olustur(k, k.Firsat!))
+            .Select(k => KayitliFirsatDto.Olustur(k, k.Firsat!, profil))
             .ToList());
     }
 
@@ -68,10 +59,11 @@ public class KayitliFirsatlarController : ControllerBase
             .AsNoTracking()
             .FirstOrDefaultAsync(f => f.Id == istek.FirsatId);
 
-        if (firsat is null) return Bulunamadi("Fırsat bulunamadı.");
+        if (firsat is null || (!YoneticiMi && firsat.OnayDurumu != OnayDurumlari.Onayli))
+            return Bulunamadi("Fırsat bulunamadı.");
 
-        var profilId = await ProfilIdGetirAsync();
-        if (profilId is null)
+        var profil = await _db.ProfilGetirAsync(User.KullaniciId());
+        if (profil is null)
         {
             return Conflict(new
             {
@@ -81,7 +73,7 @@ public class KayitliFirsatlarController : ControllerBase
         }
 
         var zatenKayitli = await _db.BasvuruKayitlari
-            .AnyAsync(b => b.KullaniciProfiliId == profilId && b.FirsatId == istek.FirsatId);
+            .AnyAsync(b => b.KullaniciProfiliId == profil.Id && b.FirsatId == istek.FirsatId);
 
         if (zatenKayitli)
         {
@@ -94,14 +86,14 @@ public class KayitliFirsatlarController : ControllerBase
 
         var kayit = new BasvuruKaydi
         {
-            KullaniciProfiliId = profilId.Value,
+            KullaniciProfiliId = profil.Id,
             FirsatId = istek.FirsatId
         };
 
         _db.BasvuruKayitlari.Add(kayit);
         await _db.SaveChangesAsync();
 
-        return StatusCode(201, KayitliFirsatDto.Olustur(kayit, firsat));
+        return StatusCode(201, KayitliFirsatDto.Olustur(kayit, firsat, profil));
     }
 
     [HttpPatch("{id:int}")]
@@ -112,29 +104,29 @@ public class KayitliFirsatlarController : ControllerBase
 
         if (!ModelState.IsValid) return ValidationProblem(ModelState);
 
-        var profilId = await ProfilIdGetirAsync();
-        var kayit = await KayitGetirAsync(id, profilId, firsatDahil: true);
+        var profil = await _db.ProfilGetirAsync(User.KullaniciId());
+        var kayit = await KayitGetirAsync(id, profil?.Id, firsatDahil: true);
 
-        if (kayit?.Firsat is null) return Bulunamadi("Kayıt bulunamadı.");
+        if (kayit?.Firsat is null || (!YoneticiMi && kayit.Firsat.OnayDurumu != OnayDurumlari.Onayli))
+            return Bulunamadi("Kayıt bulunamadı.");
 
         kayit.BasvuruDurumu = istek.BasvuruDurumu;
         kayit.KisiselNotlar = istek.KisiselNotlar;
         await _db.SaveChangesAsync();
 
-        return Ok(KayitliFirsatDto.Olustur(kayit, kayit.Firsat));
+        return Ok(KayitliFirsatDto.Olustur(kayit, kayit.Firsat, profil));
     }
 
     [HttpDelete("{id:int}")]
     public async Task<IActionResult> Sil(int id)
     {
-        var profilId = await ProfilIdGetirAsync();
-        var kayit = await KayitGetirAsync(id, profilId);
+        var profil = await _db.ProfilGetirAsync(User.KullaniciId());
+        var kayit = await KayitGetirAsync(id, profil?.Id);
 
         if (kayit is null) return Bulunamadi("Kayıt bulunamadı.");
 
         _db.BasvuruKayitlari.Remove(kayit);
         await _db.SaveChangesAsync();
-
         return NoContent();
     }
 }
@@ -147,11 +139,11 @@ public class KayitliFirsatIstegi
 
 public class KayitliFirsatGuncelleIstegi
 {
-    [Required]
-    [MaxLength(50)]
+    [Required(ErrorMessage = "Başvuru durumu zorunludur.")]
+    [MaxLength(50, ErrorMessage = "Başvuru durumu en fazla 50 karakter olabilir.")]
     public string BasvuruDurumu { get; set; } = string.Empty;
 
-    [MaxLength(1000)]
+    [MaxLength(1000, ErrorMessage = "Kişisel not en fazla 1000 karakter olabilir.")]
     public string? KisiselNotlar { get; set; }
 }
 
@@ -163,25 +155,25 @@ public class KayitliFirsatDto
     public string FirsatTuru { get; set; } = string.Empty;
     public string Sehir { get; set; } = string.Empty;
     public DateTime SonBasvuruTarihi { get; set; }
-    public string GuncellikEtiketi { get; set; } = string.Empty;
     public string BasvuruDurumu { get; set; } = string.Empty;
     public string? KisiselNotlar { get; set; }
     public DateTime KayitTarihi { get; set; }
+    public UygunlukDto Uygunluk { get; set; } = new();
 
-    public static KayitliFirsatDto Olustur(BasvuruKaydi kayit, Firsat firsat)
+    public static KayitliFirsatDto Olustur(
+        BasvuruKaydi kayit,
+        Firsat firsat,
+        KullaniciProfili? profil = null) => new()
     {
-        return new KayitliFirsatDto
-        {
-            Id = kayit.Id,
-            FirsatId = kayit.FirsatId,
-            Baslik = firsat.Baslik,
-            FirsatTuru = firsat.FirsatTuru,
-            Sehir = firsat.Sehir,
-            SonBasvuruTarihi = firsat.SonBasvuruTarihi,
-            GuncellikEtiketi = GuncellikDurumu.Hesapla(firsat.SonKontrolTarihi).Etiket,
-            BasvuruDurumu = kayit.BasvuruDurumu,
-            KisiselNotlar = kayit.KisiselNotlar,
-            KayitTarihi = kayit.KayitTarihi
-        };
-    }
+        Id = kayit.Id,
+        FirsatId = kayit.FirsatId,
+        Baslik = firsat.Baslik,
+        FirsatTuru = firsat.FirsatTuru,
+        Sehir = KonumBolgeleri.Normalle(firsat.Sehir),
+        SonBasvuruTarihi = firsat.SonBasvuruTarihi,
+        BasvuruDurumu = kayit.BasvuruDurumu,
+        KisiselNotlar = kayit.KisiselNotlar,
+        KayitTarihi = kayit.KayitTarihi,
+        Uygunluk = UygunlukDto.Olustur(UygunlukKurallari.Degerlendir(firsat, profil))
+    };
 }

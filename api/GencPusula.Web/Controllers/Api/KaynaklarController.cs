@@ -1,5 +1,6 @@
 using GencPusula.Web.Models;
 using GencPusula.Web.Services;
+using GencPusula.Web.Services.Kaynaklar;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 

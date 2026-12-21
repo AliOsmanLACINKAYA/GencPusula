@@ -3,7 +3,6 @@ using GencPusula.Web.Models;
 
 namespace GencPusula.Web.Services.Kaynaklar;
 
-// Kultur Istanbul (IBB): WordPress REST event_listing listesi, detayda Event JSON-LD.
 public class KulturIstanbulAdaptor : IKaynakAdaptor
 {
     public const string ListeUrl =

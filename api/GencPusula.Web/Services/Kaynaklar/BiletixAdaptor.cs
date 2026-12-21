@@ -3,8 +3,6 @@ using GencPusula.Web.Models;
 
 namespace GencPusula.Web.Services.Kaynaklar;
 
-// Biletix: event sitemap'inde 6000+ URL; desen /etkinlik/<kod>/TURKIYE/tr/<baslik>-<gg-aa-yyyy>-<sehir>
-// Baslik/tarih/sehir slug'dan cikarilir (detay sayfasi JS, LD yok).
 public class BiletixAdaptor : IKaynakAdaptor
 {
     public const string SitemapUrl = "https://www.biletix.com/wbtxapi/api/v1/siteMap/event";
@@ -45,7 +43,7 @@ public class BiletixAdaptor : IKaynakAdaptor
                     $"{baslik} - Biletix etkinliği. Detay ve bilet için kaynak bağlantısını ziyaret edin."),
                 KaynakBaglantisi = url,
                 FirsatTuru = "Etkinlik",
-                Sehir = SehirDuzelt(m.Groups[5].Value),
+                Sehir = KelimeBuyut(m.Groups[5].Value),
                 SonBasvuruTarihi = tarih
             });
 
@@ -55,7 +53,6 @@ public class BiletixAdaptor : IKaynakAdaptor
         return liste;
     }
 
-    // Slug sehirleri ASCII katlanmis gelir (istanbul, izmir); ilk harfi Turkce kuraliyla buyut.
     private static string KelimeBuyut(string kelime) =>
         kelime.Length == 0 ? kelime : kelime[0] switch
         {
@@ -64,5 +61,4 @@ public class BiletixAdaptor : IKaynakAdaptor
             _ => char.ToUpperInvariant(kelime[0]) + kelime[1..]
         };
 
-    private static string SehirDuzelt(string sehir) => KelimeBuyut(sehir);
 }

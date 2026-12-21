@@ -5,9 +5,14 @@
 }
 
 <div class="row justify-content-center mt-5">
-    <div class="col-md-7 col-lg-6">
-        <div class="card shadow-sm border-danger text-center">
-            <div class="card-body p-4 p-md-5">
+    <div class="col-md-8 col-lg-6">
+        <div class="card shadow-sm text-center">
+            <div class="gp-bos">
+                <div class="gp-bos-ikon" aria-hidden="true">
+                    <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M10.3 3.6 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.6a2 2 0 0 0-3.4 0Z"/><path d="M12 9v4M12 17h.01"/>
+                    </svg>
+                </div>
                 <span class="badge bg-danger mb-3 px-3 py-2">Beklenmeyen Hata</span>
                 <h3 class="fw-bold mb-3">İsteğiniz İşlenirken Bir Hata Oluştu</h3>
                 <p class="text-muted mb-4">
@@ -21,7 +26,6 @@
                 }
                 <div class="d-flex flex-wrap justify-content-center gap-2">
                     <a asp-page="/Firsatlar" class="btn btn-dark btn-sm px-3">Fırsatlara Dön</a>
-                    <a asp-page="/Index" class="btn btn-outline-secondary btn-sm px-3">Ana Sayfa</a>
                 </div>
             </div>
         </div>

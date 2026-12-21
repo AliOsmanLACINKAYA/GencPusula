@@ -14,7 +14,6 @@ public class TubitakRssAdaptor : IKaynakAdaptor
         var xml = await http.GetStringAsync(FeedUrl);
         var liste = MetindenAyristir(xml);
 
-        // RSS şart içermez; burs öğelerinde detay sayfasındaki koşullardan çıkarılabilenleri doldur.
         foreach (var f in liste.Where(f => f.FirsatTuru == "Burs"))
         {
             try
@@ -78,7 +77,6 @@ public class TubitakRssAdaptor : IKaynakAdaptor
                 ? dto.UtcDateTime.Date
                 : DateTime.UtcNow.Date;
 
-            // Burs programlari 14 gunluk pencerede tutulur; diger duyurular yalniz bugunku.
             var tur = TurBelirle(baslik);
             var esik = tur == "Burs" ? DateTime.UtcNow.Date.AddDays(-14) : DateTime.UtcNow.Date;
             if (tarih < esik) continue;
