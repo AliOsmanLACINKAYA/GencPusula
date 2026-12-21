@@ -28,6 +28,28 @@ void main() {
     expect(state.girisYapildi, isFalse);
   });
 
+  test('oturum uygulama yeniden acilinca korunur', () async {
+    FlutterSecureStorage.setMockInitialValues({});
+    final api = SahteApi((options) async {
+      if (options.path == '/api/auth/login') {
+        return jsonYanit({
+          'token': testToken(roller: ['Kullanici', 'Yonetici']),
+          'email': 'ayse@uni.edu.tr',
+          'roller': ['Kullanici', 'Yonetici'],
+        }, 200);
+      }
+      return jsonYanit({'mesaj': 'Bulunamadı.'}, 404);
+    });
+
+    await testUygulamaDurumu(api).girisYap('ayse@uni.edu.tr', '123456');
+    final yeni = testUygulamaDurumu(api);
+    await yeni.baslat();
+
+    expect(yeni.girisYapildi, isTrue);
+    expect(yeni.email, 'ayse@uni.edu.tr');
+    expect(yeni.yoneticiMi, isTrue);
+  });
+
   test('yetkisiz islemde 403 mesaji gosterilir', () async {
     final api = SahteApi((_) async => jsonYanit(null, 403));
     final state = testUygulamaDurumu(api);

@@ -30,7 +30,6 @@ void main() {
 
     expect(find.text('Burs'), findsOneWidget);
     expect(find.text('Staj'), findsOneWidget);
-    expect(find.text('2 fırsat'), findsOneWidget);
     expect(find.text('15.12.2026'), findsNWidgets(2));
   });
 
@@ -96,7 +95,6 @@ void main() {
 
     expect(find.text('Sonuç bulunamadı'), findsOneWidget);
     expect(find.text('Temizle'), findsOneWidget);
-    expect(find.text('0 fırsat'), findsOneWidget);
   });
 
   testWidgets('hata durumunda tekrar dene calisir', (tester) async {

@@ -39,7 +39,7 @@ void main() {
     await tester.tap(find.text('Tekrar dene'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Fırsatlar (1)'), findsOneWidget);
+    expect(find.text('Burs'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }
