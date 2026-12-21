@@ -2,6 +2,21 @@ import 'package:flutter/material.dart';
 
 import '../tema/renkler.dart';
 
+String _kategoriAnahtari(String kategori) {
+  final anahtar = kategori.trim().toLowerCase();
+  return anahtar == 'yarışma' ? 'yarisma' : anahtar;
+}
+
+String kategoriGorunenAd(String kategori) {
+  return switch (_kategoriAnahtari(kategori)) {
+    'burs' => 'Burs',
+    'staj' => 'Staj',
+    'etkinlik' => 'Etkinlik',
+    'yarisma' => 'Yarışma',
+    _ => kategori.trim(),
+  };
+}
+
 class KategoriIkonu extends StatelessWidget {
   const KategoriIkonu({super.key, required this.kategori});
 
@@ -9,18 +24,22 @@ class KategoriIkonu extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return CircleAvatar(
-      backgroundColor: Colors.transparent,
-      child: Icon(_kategoriIkonu(kategori), color: Renkler.primary),
+    final ad = kategoriGorunenAd(kategori);
+    return Tooltip(
+      message: ad,
+      child: CircleAvatar(
+        backgroundColor: Colors.transparent,
+        child: Icon(_kategoriIkonu(kategori), color: Renkler.primary),
+      ),
     );
   }
 
   IconData _kategoriIkonu(String kategori) {
-    return switch (kategori) {
-      'Burs' => Icons.school_outlined,
-      'Staj' => Icons.work_outline,
-      'Etkinlik' => Icons.event_outlined,
-      'Yarisma' || 'Yarışma' => Icons.emoji_events_outlined,
+    return switch (_kategoriAnahtari(kategori)) {
+      'burs' => Icons.school_outlined,
+      'staj' => Icons.work_outline,
+      'etkinlik' => Icons.event_outlined,
+      'yarisma' => Icons.emoji_events_outlined,
       _ => Icons.work_outline,
     };
   }

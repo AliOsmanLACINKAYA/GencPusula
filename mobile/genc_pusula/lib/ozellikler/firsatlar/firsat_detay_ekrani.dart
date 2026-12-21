@@ -5,6 +5,7 @@ import '../../cekirdek/durum/uygulama_durumu.dart';
 import '../../cekirdek/tema/renkler.dart';
 import '../../cekirdek/bilesenler/bos_durum.dart';
 import '../../cekirdek/bilesenler/etiket_rozeti.dart';
+import '../../cekirdek/bilesenler/kategori_ikonu.dart';
 import '../../cekirdek/bilesenler/kaydet_ikonu.dart';
 import '../../cekirdek/bilesenler/basvuru_alani.dart';
 import '../../cekirdek/bilesenler/kisisel_not_penceresi.dart';
@@ -190,7 +191,12 @@ class _FirsatDetayScreenState extends State<FirsatDetayEkrani> {
       children: [
         Row(
           children: [
-            EtiketRozeti(text: firsat.firsatTuru, color: Renkler.primary),
+            KategoriIkonu(kategori: firsat.firsatTuru),
+            const SizedBox(width: 4),
+            EtiketRozeti(
+              text: kategoriGorunenAd(firsat.firsatTuru),
+              color: Renkler.primary,
+            ),
             if (firsat.onayDurumu.isNotEmpty) ...[
               const SizedBox(width: 6),
               EtiketRozeti(
@@ -198,6 +204,7 @@ class _FirsatDetayScreenState extends State<FirsatDetayEkrani> {
                 color: firsat.onayDurumu == 'Onaylı'
                     ? Renkler.success
                     : Renkler.accent,
+                buyuk: true,
               ),
             ],
             Expanded(

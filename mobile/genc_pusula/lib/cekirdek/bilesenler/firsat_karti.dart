@@ -47,6 +47,7 @@ class FirsatKarti extends StatelessWidget {
                   color: firsat.onayDurumu == 'Onaylı'
                       ? Renkler.success
                       : Renkler.accent,
+                  buyuk: true,
                 ),
               ),
           ],
