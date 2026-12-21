@@ -7,32 +7,27 @@
     var filtreVarMi = !string.IsNullOrWhiteSpace(Model.AramaMetni)
         || !string.IsNullOrWhiteSpace(Model.SeciliKategori)
         || !string.IsNullOrWhiteSpace(Model.SeciliSehir);
+    var seciliKategori = Model.SeciliKategori?.Trim() ?? string.Empty;
+    var seciliKategoriAnahtar = KategoriGorselleri.Anahtar(seciliKategori);
+    var seciliKategoriAdi = seciliKategoriAnahtar.Length == 0
+        ? "Tümü"
+        : KategoriGorselleri.GorunenAd(seciliKategori);
+    string FirsatUrl(string? kategori) =>
+        Url.Page("/Firsatlar", new
+        {
+            AramaMetni = string.IsNullOrWhiteSpace(Model.AramaMetni) ? null : Model.AramaMetni,
+            SeciliKategori = string.IsNullOrWhiteSpace(kategori) ? null : kategori,
+            SeciliSehir = string.IsNullOrWhiteSpace(Model.SeciliSehir) ? null : Model.SeciliSehir
+        }) ?? string.Empty;
 }
 
 <div class="d-flex flex-wrap flex-lg-nowrap align-items-center gap-3 mb-4">
     <h2 class="fw-bold mb-0 text-nowrap">Fırsatlar</h2>
-    <form method="get" class="d-flex flex-wrap align-items-center gap-2 flex-grow-1 justify-content-lg-end">
-        <div class="d-flex align-items-center gap-1">
-            <input type="radio" class="kategori-radyo" id="kategori-tumu" name="SeciliKategori" value="" checked="@(string.IsNullOrWhiteSpace(Model.SeciliKategori))" onchange="this.form.submit()" />
-            <label class="kategori-ikon" for="kategori-tumu" title="Tümü" aria-label="Tümü">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    @Html.Raw(KategoriGorselleri.IkonYolu(""))
-                </svg>
-            </label>
-
-            @for (var i = 0; i < Model.Kategoriler.Count; i++)
-            {
-                var tur = Model.Kategoriler[i];
-                var kategoriId = $"kategori-{i}";
-                <input type="radio" class="kategori-radyo" id="@kategoriId" name="SeciliKategori" value="@tur" checked="@(Model.SeciliKategori == tur)" onchange="this.form.submit()" />
-                <label class="kategori-ikon" for="@kategoriId" title="@tur" aria-label="@tur">
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                        @Html.Raw(KategoriGorselleri.IkonYolu(tur))
-                    </svg>
-                </label>
-            }
-        </div>
-
+    <form method="get" data-filtre-formu class="d-flex flex-wrap align-items-center gap-2 flex-grow-1 justify-content-lg-end">
+        @if (!string.IsNullOrWhiteSpace(Model.SeciliKategori))
+        {
+            <input type="hidden" name="SeciliKategori" value="@Model.SeciliKategori" />
+        }
         <div class="input-group filtre-arama">
             <span class="input-group-text text-muted" aria-hidden="true">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
@@ -47,6 +42,42 @@
                    placeholder="Başlık, açıklama veya şehir/bölge ara..." />
         </div>
 
+        <details class="kategori-menu">
+            <summary class="kategori-menu-secim" aria-label="Fırsat türü filtresi">
+                <span class="firsat-kategori-ikon firsat-ikon-kucuk @KategoriGorselleri.RenkSinifi(seciliKategori)" aria-hidden="true">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                        @Html.Raw(KategoriGorselleri.IkonYolu(seciliKategori))
+                    </svg>
+                </span>
+                <span class="kategori-menu-ad">@seciliKategoriAdi</span>
+                <svg class="kategori-menu-ok" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="m6 9 6 6 6-6"/>
+                </svg>
+            </summary>
+            <div class="kategori-menu-liste">
+                <a href="@FirsatUrl(null)" class="kategori-menu-oge @(seciliKategoriAnahtar.Length == 0 ? "aktif" : "")">
+                    <span class="firsat-kategori-ikon firsat-ikon-kucuk kategori-diger" aria-hidden="true">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                            @Html.Raw(KategoriGorselleri.IkonYolu(""))
+                        </svg>
+                    </span>
+                    <span>Tümü</span>
+                </a>
+                @foreach (var tur in Model.Kategoriler)
+                {
+                    var kategoriAnahtar = KategoriGorselleri.Anahtar(tur);
+                    <a href="@FirsatUrl(tur)" class="kategori-menu-oge @(seciliKategoriAnahtar == kategoriAnahtar ? "aktif" : "")">
+                        <span class="firsat-kategori-ikon firsat-ikon-kucuk @KategoriGorselleri.RenkSinifi(tur)" aria-hidden="true">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                                @Html.Raw(KategoriGorselleri.IkonYolu(tur))
+                            </svg>
+                        </span>
+                        <span>@KategoriGorselleri.GorunenAd(tur)</span>
+                    </a>
+                }
+            </div>
+        </details>
+
         <select id="SeciliSehir" name="SeciliSehir" class="form-select rounded-pill filtre-sehir" aria-label="Bölge" onchange="this.form.submit()">
             <option value="">Tüm Bölgeler</option>
             @foreach (var sehir in Model.Sehirler)
@@ -55,11 +86,7 @@
             }
         </select>
 
-        <button type="submit" class="btn btn-dark rounded-pill px-4">Filtrele</button>
-        @if (filtreVarMi)
-        {
-            <a asp-page="/Firsatlar" class="btn btn-outline-secondary rounded-pill px-3">Temizle</a>
-        }
+        @await Html.PartialAsync("_FiltreAksiyonu", new FiltreAksiyonu(filtreVarMi, Url.Page("/Firsatlar") ?? string.Empty))
     </form>
 </div>
 
@@ -86,6 +113,7 @@ else
         @foreach (var firsat in Model.FirsatListesi)
         {
             var kategoriSinifi = KategoriGorselleri.RenkSinifi(firsat.FirsatTuru);
+            var kategoriAdi = KategoriGorselleri.GorunenAd(firsat.FirsatTuru);
             var kayitliMi = Model.KayitliFirsatIdleri.Contains(firsat.Id);
             var kalanGun = (firsat.SonBasvuruTarihi.Date - DateTime.Today).Days;
             var tarihYakinMi = kalanGun >= 0 && kalanGun <= 7;
@@ -94,8 +122,8 @@ else
             <div class="col-md-6">
                 <article class="firsat-kart h-100">
                     <div class="d-flex align-items-center gap-3">
-                        <span class="firsat-kategori-ikon @kategoriSinifi" aria-hidden="true">
-                            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                        <span class="firsat-kategori-ikon @kategoriSinifi" title="@kategoriAdi" aria-label="@kategoriAdi">
+                            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                                 @Html.Raw(KategoriGorselleri.IkonYolu(firsat.FirsatTuru))
                             </svg>
                         </span>
@@ -146,7 +174,7 @@ else
                             }
                             @if (Model.YoneticiMi)
                             {
-                                <span class="badge @OnayDurumlari.RozetSinifiGetir(firsat.OnayDurumu)">@firsat.OnayDurumu</span>
+                                <span class="badge gp-onay-rozeti @OnayDurumlari.RozetSinifiGetir(firsat.OnayDurumu)">@firsat.OnayDurumu</span>
                             }
                         </div>
                         <div class="d-flex align-items-center gap-2">

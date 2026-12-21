@@ -42,7 +42,7 @@
 
 @await Html.PartialAsync("_Bildirimler")
 
-<form method="get" class="d-flex flex-wrap align-items-center gap-2 mb-4">
+<form method="get" data-filtre-formu class="d-flex flex-wrap align-items-center gap-2 mb-4">
     <div class="input-group filtre-arama">
         <span class="input-group-text text-muted" aria-hidden="true">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
@@ -58,11 +58,7 @@
             <option value="@durum" selected="@(Model.SeciliOnayDurumu == durum)">@durum (@DurumSayisi(durum))</option>
         }
     </select>
-    <button type="submit" class="btn btn-dark btn-sm px-4">Filtrele</button>
-    @if (filtreVarMi)
-    {
-        <a asp-page="/Yonetim/Firsatlar" class="btn btn-outline-secondary btn-sm">Temizle</a>
-    }
+    @await Html.PartialAsync("_FiltreAksiyonu", new FiltreAksiyonu(filtreVarMi, Url.Page("/Yonetim/Firsatlar") ?? string.Empty))
 </form>
 
 @if (Model.Firsatlar.Count == 0)
@@ -100,8 +96,8 @@ else
             <div class="col-md-6">
                 <article class="firsat-kart h-100">
                     <div class="d-flex align-items-center gap-3">
-                        <span class="firsat-kategori-ikon @KategoriGorselleri.RenkSinifi(firsat.FirsatTuru)" aria-hidden="true">
-                            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                        <span class="firsat-kategori-ikon @KategoriGorselleri.RenkSinifi(firsat.FirsatTuru)" title="@KategoriGorselleri.GorunenAd(firsat.FirsatTuru)" aria-label="@KategoriGorselleri.GorunenAd(firsat.FirsatTuru)">
+                            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                                 @Html.Raw(KategoriGorselleri.IkonYolu(firsat.FirsatTuru))
                             </svg>
                         </span>

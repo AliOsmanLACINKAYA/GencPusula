@@ -208,40 +208,90 @@ body {
 [data-bs-theme="dark"] .tema-buton .ikon-gunes { display: block; }
 [data-bs-theme="dark"] .tema-buton .ikon-ay { display: none; }
 
-.kategori-radyo {
-    position: absolute;
-    opacity: 0;
-    pointer-events: none;
+.kategori-menu {
+    position: relative;
 }
 
-.kategori-ikon {
+.kategori-menu-secim {
     display: inline-flex;
     align-items: center;
-    justify-content: center;
-    width: 2.25rem;
-    height: 2.25rem;
-    border-radius: 50%;
-    border: 1px solid var(--gp-border);
-    background: var(--gp-surface);
-    color: var(--gp-muted);
+    gap: 0.5rem;
+    padding: 0.25rem 0.7rem 0.25rem 0.3rem;
+    border: 1px solid transparent;
+    border-radius: 50rem;
+    background: var(--gp-surface-2);
+    color: var(--gp-text);
     cursor: pointer;
-    transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
+    list-style: none;
+    user-select: none;
 }
 
-.kategori-ikon:hover {
-    border-color: var(--gp-heading);
-    color: var(--gp-heading);
-    transform: translateY(-1px);
+.kategori-menu-secim::-webkit-details-marker {
+    display: none;
 }
 
-.kategori-radyo:checked + .kategori-ikon {
-    background: var(--gp-selected-bg);
-    border-color: var(--gp-selected-bg);
-    color: var(--gp-selected-fg);
+.kategori-menu-secim:hover,
+.kategori-menu[open] .kategori-menu-secim {
+    border-color: var(--gp-border);
 }
 
-.kategori-radyo:focus-visible + .kategori-ikon {
+.kategori-menu-secim:focus-visible {
+    outline: none;
     box-shadow: 0 0 0 0.2rem var(--gp-focus-ring);
+}
+
+.kategori-menu-ad {
+    font-size: 0.9rem;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.kategori-menu-ok {
+    color: var(--gp-muted);
+    transition: transform 0.15s ease;
+}
+
+.kategori-menu[open] .kategori-menu-ok {
+    transform: rotate(180deg);
+}
+
+.kategori-menu-liste {
+    position: absolute;
+    top: calc(100% + 0.4rem);
+    left: 0;
+    z-index: 1050;
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+    min-width: 12rem;
+    padding: 0.35rem;
+    background: var(--gp-surface);
+    border: 1px solid var(--gp-border);
+    border-radius: 0.85rem;
+    box-shadow: var(--gp-shadow);
+}
+
+.kategori-menu-oge {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    width: 100%;
+    padding: 0.45rem 0.65rem;
+    border: 0;
+    border-radius: 0.65rem;
+    background: transparent;
+    color: var(--gp-text);
+    font-size: 0.9rem;
+    text-align: left;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.kategori-menu-oge:hover,
+.kategori-menu-oge.aktif {
+    background: var(--gp-surface-2);
+    color: var(--gp-heading);
+    font-weight: 600;
 }
 
 .filtre-arama {
@@ -284,6 +334,74 @@ body {
     flex: 0 1 11rem;
     background-color: var(--gp-surface-2);
     border-color: transparent;
+}
+
+.gp-filtre-aksiyon {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.15rem;
+    padding: 0.2rem;
+    border-radius: 50rem;
+    background: var(--gp-action-bg);
+    color: var(--gp-action-fg);
+    box-shadow: var(--gp-shadow-sm);
+}
+
+.gp-filtre-uygula {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.38rem 0.8rem 0.38rem 0.95rem;
+    border: 0;
+    border-radius: 50rem;
+    background: transparent;
+    color: inherit;
+    font-size: 0.875rem;
+    font-weight: 600;
+    line-height: 1.2;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background-color 0.15s ease;
+}
+
+.gp-filtre-uygula:hover {
+    background: rgba(128, 128, 128, 0.18);
+}
+
+.gp-filtre-ayrac {
+    width: 1px;
+    height: 1.1rem;
+    flex-shrink: 0;
+    background: currentColor;
+    opacity: 0.25;
+}
+
+.gp-filtre-temizle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.95rem;
+    height: 1.95rem;
+    border-radius: 50%;
+    color: inherit;
+    text-decoration: none;
+    transition: background-color 0.15s ease, opacity 0.15s ease;
+}
+
+.gp-filtre-temizle:hover {
+    background: rgba(128, 128, 128, 0.18);
+    color: inherit;
+}
+
+.gp-filtre-temizle.pasif {
+    opacity: 0.3;
+    pointer-events: none;
+}
+
+.gp-filtre-uygula:focus-visible,
+.gp-filtre-temizle:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 0.2rem var(--gp-focus-ring);
 }
 
 .filtre-sehir:focus {
