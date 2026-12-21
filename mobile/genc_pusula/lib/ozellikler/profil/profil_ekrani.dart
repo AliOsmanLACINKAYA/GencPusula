@@ -299,12 +299,31 @@ class _ProfileScreenState extends State<ProfilEkrani> {
     }
   }
 
+  void _vazgec() {
+    final profil = _profil;
+    if (profil == null) return;
+    FocusScope.of(context).unfocus();
+    setState(() {
+      _formuDoldur(profil);
+      _seciliFoto = null;
+      _fotoOnizleme = null;
+    });
+    _mesaj('Değişiklikler geri alındı.');
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Profil'),
         actions: [
+          IconButton(
+            icon: const Icon(Icons.close),
+            tooltip: 'Vazgeç',
+            onPressed: _yukleniyor || _hata != null || _kaydediliyor
+                ? null
+                : _vazgec,
+          ),
           if (_kaydediliyor)
             const Padding(
               padding: EdgeInsets.symmetric(horizontal: 16),
@@ -623,13 +642,9 @@ class _ProfileScreenState extends State<ProfilEkrani> {
                     spacing: 8,
                     runSpacing: 8,
                     children: [
-                      for (final (apiDegeri, gorunenAd)
-                          in _tercihEdilenTurSecenekleri)
+                      for (final (apiDegeri, _) in _tercihEdilenTurSecenekleri)
                         if (_tercihEdilenTurler.contains(apiDegeri))
-                          Tooltip(
-                            message: gorunenAd,
-                            child: KategoriIkonu(kategori: apiDegeri),
-                          ),
+                          KategoriIkonu(kategori: apiDegeri),
                     ],
                   ),
           ),
