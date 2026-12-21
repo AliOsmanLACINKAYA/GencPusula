@@ -1,23 +1,26 @@
-@if (TempData["BasariMesaji"] != null)
-{
-    <div class="alert alert-success alert-dismissible fade show" role="alert">
-        @TempData["BasariMesaji"]
-        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Kapat"></button>
-    </div>
+@{
+    var bildirimler = new[]
+    {
+        (Anahtar: "BasariMesaji", Sinif: "gp-bildirim--basari", Rol: "status", Ikon: "<path d=\"M20 6 9 17l-5-5\"/>"),
+        (Anahtar: "BilgiMesaji", Sinif: "gp-bildirim--bilgi", Rol: "status", Ikon: "<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M12 11v5M12 8h.01\"/>"),
+        (Anahtar: "UyariMesaji", Sinif: "gp-bildirim--uyari", Rol: "alert", Ikon: "<path d=\"M10.3 3.9 2.4 17.5A2 2 0 0 0 4.1 20h15.8a2 2 0 0 0 1.7-2.5L13.7 3.9a2 2 0 0 0-3.4 0Z\"/><path d=\"M12 9v4M12 17h.01\"/>")
+    }.Where(b => TempData[b.Anahtar] != null).ToArray();
 }
-
-@if (TempData["BilgiMesaji"] != null)
+@if (bildirimler.Length > 0)
 {
-    <div class="alert alert-secondary alert-dismissible fade show" role="alert">
-        @TempData["BilgiMesaji"]
-        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Kapat"></button>
-    </div>
-}
-
-@if (TempData["UyariMesaji"] != null)
-{
-    <div class="alert alert-warning alert-dismissible fade show" role="alert">
-        @TempData["UyariMesaji"]
-        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Kapat"></button>
+    <div class="container gp-bildirim-kabi" aria-live="polite">
+        @foreach (var bildirim in bildirimler)
+        {
+            <div class="gp-bildirim @bildirim.Sinif" role="@bildirim.Rol">
+                <span class="gp-bildirim-ikon" aria-hidden="true">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">@Html.Raw(bildirim.Ikon)</svg>
+                </span>
+                <span class="gp-bildirim-metin">@TempData[bildirim.Anahtar]</span>
+                <button type="button" class="gp-bildirim-kapat" aria-label="Kapat">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+                </button>
+                <span class="gp-bildirim-sure" aria-hidden="true"></span>
+            </div>
+        }
     </div>
 }
