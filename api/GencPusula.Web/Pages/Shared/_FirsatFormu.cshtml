@@ -17,12 +17,18 @@
 }
 
 <form id="@Model.FormId" method="post" action="@Model.FormAction" novalidate>
+    @Html.AntiForgeryToken()
     <div class="d-flex align-items-start justify-content-between gap-2 mb-2">
         <input asp-for="Firsat.Baslik" class="gp-detay-baslik-alan" placeholder="Fırsat başlığı" />
         <div class="d-flex align-items-center gap-2">
             @if (!string.IsNullOrWhiteSpace(Model.VazgecUrl))
             {
-                <a href="@Model.VazgecUrl" class="btn btn-outline-secondary btn-sm text-nowrap">Vazgeç</a>
+                <a href="@Model.VazgecUrl" class="btn btn-outline-secondary btn-sm text-nowrap">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M18 6 6 18M6 6l12 12"/>
+                    </svg>
+                    Vazgeç
+                </a>
             }
             <button type="submit" class="btn btn-dark btn-sm text-nowrap">
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -44,7 +50,7 @@
                     var kategori = Model.Kategoriler[i];
                     var turId = $"{Model.FormId}-tur-{i}";
                     <input type="radio" class="tur-onay" id="@turId" name="Firsat.FirsatTuru" value="@kategori" checked="@(Model.Firsat.FirsatTuru == kategori)" autocomplete="off" />
-                    <label class="tur-ikon @KategoriGorselleri.RenkSinifi(kategori)" for="@turId" title="@kategori" aria-label="@kategori">
+                    <label class="tur-ikon @KategoriGorselleri.RenkSinifi(kategori)" for="@turId" title="@KategoriGorselleri.GorunenAd(kategori)" aria-label="@KategoriGorselleri.GorunenAd(kategori)">
                         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                             @Html.Raw(KategoriGorselleri.IkonYolu(kategori))
                         </svg>
