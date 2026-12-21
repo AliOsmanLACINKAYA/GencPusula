@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../../cekirdek/durum/uygulama_durumu.dart';
@@ -27,10 +29,12 @@ class _HomeScreenState extends State<FirsatlarEkrani> {
   String? _hata;
 
   int _istekNo = 0;
+  Timer? _aramaZamanlayici;
 
   @override
   void initState() {
     super.initState();
+    _arama.addListener(_aramaDegisti);
     uygulamaDurumu.addListener(_durumDinle);
     _sayfaYukle(yenile: true);
     uygulamaDurumu.kayitliFirsatlariTazele();
@@ -39,9 +43,17 @@ class _HomeScreenState extends State<FirsatlarEkrani> {
 
   @override
   void dispose() {
+    _aramaZamanlayici?.cancel();
     uygulamaDurumu.removeListener(_durumDinle);
     _arama.dispose();
     super.dispose();
+  }
+
+  void _aramaDegisti() {
+    _aramaZamanlayici?.cancel();
+    _aramaZamanlayici = Timer(const Duration(seconds: 1), () {
+      if (mounted) _sayfaYukle(yenile: true);
+    });
   }
 
   void _durumDinle() {
@@ -101,14 +113,14 @@ class _HomeScreenState extends State<FirsatlarEkrani> {
   }
 
   void _filtrele() {
+    _aramaZamanlayici?.cancel();
     FocusScope.of(context).unfocus();
     _sayfaYukle(yenile: true);
   }
 
   void _temizle() {
-    FocusScope.of(context).unfocus();
     _arama.clear();
-    _sayfaYukle(yenile: true);
+    _filtrele();
   }
 
   String get _ipucu {
