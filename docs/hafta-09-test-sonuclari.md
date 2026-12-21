@@ -12,7 +12,7 @@
 | :--- | :---: | :---: | :---: | :---: |
 | Başlangıç (Hafta 9 öncesi) | 85 | 85 | 0 | 0 |
 | Düzeltme ve ek senaryolar sonrası | 97 | 97 | 0 | 0 |
-| Güncel (arayüz sadeleştirme ve mobil profil sonrası) | 112 | 112 | 0 | 0 |
+| Güncel (API/form ve ikon düzeltmeleri sonrası) | 119 | 119 | 0 | 0 |
 
 Mobil testler: **22 / 22** (`flutter test`). `flutter analyze` temiz, backend build 0 uyarı / 0 hata.
 
@@ -48,4 +48,5 @@ Mobil testler: **22 / 22** (`flutter test`). `flutter analyze` temiz, backend bu
 | **L3** | Kontrol listesi satırlarında işaretleme yalnızca onay kutusu (`checkbox`) ile yapılıyordu. | Onay kutusu işaretlendiğinde değişiklik anında kaydedilir; liste fırsat detayına taşındı, eski `/KontrolListesi/{firsatId}` adresi detaya yönlendirilir. | Tasarım Kararı / Geçti |
 | **B4, F6, E5, E6** | F12 manipülasyonu veya canlı veritabanındaki kayıtları silme riski nedeniyle manuel olarak denenemedi. | `SayfaSenaryoTestleri.cs` içinde bellek içi veritabanı kullanılarak tüm senaryolar otomatik testle doğrulandı. | Doğrulandı |
 | **F7** | ASP.NET Core Identity varsayılan `Login` ve `Register` sayfaları İngilizce görünüyordu. | Proje kapsamı ve zaman planı doğrultusunda Identity'nin yerleşik varsayılan sayfalarının korunmasına karar verildi. | Kapsam Dışı / Not Edildi |
+| **API / Form 400 hataları** | Fırsat ekleme/düzenleme formunda antiforgery token eksikliği nedeniyle POST istekleri `400` dönüyordu; API fırsat ekleme ucu fazla/null alanlarda ve Türkçe tarih formatında `400`/`500` verebiliyordu. | `_FirsatFormu` içine antiforgery token eklendi; API istek modeli (`FirsatIstegi`) ayrıldı, `dd.MM.yyyy` ve ISO tarih kabul edildi, `Yarışma` kategorisi normalize edildi, aşırı büyük sayfalama `500` hatası giderildi. | Giderildi |
 | **Y5** | Gönderim öncesi form doldurulurken `F5` yapıldığında alanlar sıfırlanıyor; gönderim sonrası `F5`'te mükerrer gönderim oluşmuyor. | Tarayıcının standart davranışıdır; Post-Redirect-Get (PRG) deseni doğru çalışmaktadır. | Geçti |
