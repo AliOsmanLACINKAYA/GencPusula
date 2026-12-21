@@ -412,6 +412,22 @@ public class ApiVeUygunlukTestleri
     }
 
     [Fact]
+    public void ProfilSecenekleri_BolumVeSehirListeleriniDoner()
+    {
+        var api = ProfilApi(Db(), Kimlik());
+
+        var sonuc = Assert.IsType<OkObjectResult>(api.Secenekler());
+        var deger = sonuc.Value!;
+        var bolumler = (List<string>)deger.GetType().GetProperty("bolumler")!.GetValue(deger)!;
+        var sehirler = (List<string>)deger.GetType().GetProperty("sehirler")!.GetValue(deger)!;
+        var siniflar = (List<string>)deger.GetType().GetProperty("siniflar")!.GetValue(deger)!;
+
+        Assert.Contains("Bilgisayar Mühendisliği", bolumler);
+        Assert.Contains("Ankara", sehirler);
+        Assert.Contains("3. Sınıf", siniflar);
+    }
+
+    [Fact]
     public void Uygunluk_TamUyumluProfil_UygunDoner()
     {
         var sonuc = UygunlukKurallari.Degerlendir(GecerliFirsat(), Profil());
@@ -469,7 +485,7 @@ public class ApiVeUygunlukTestleri
     }
 
     [Fact]
-    public void Uygunluk_IlandaSartYoksa_BilgiEksikVeIlanUyarisiDoner()
+    public void Uygunluk_IlandaSartYoksa_UygunVeIlanUyarisiDoner()
     {
         var sartsiz = GecerliFirsat();
         sartsiz.GerekliBolum = null;
@@ -479,7 +495,7 @@ public class ApiVeUygunlukTestleri
 
         var sonuc = UygunlukKurallari.Degerlendir(sartsiz, Profil());
 
-        Assert.Equal("BilgiEksik", sonuc.Durum);
+        Assert.Equal("Uygun", sonuc.Durum);
         Assert.Equal(4, sonuc.IlanUyarilari.Count);
     }
 }

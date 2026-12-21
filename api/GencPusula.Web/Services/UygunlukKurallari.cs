@@ -101,7 +101,7 @@ public static class UygunlukKurallari
 
         return karsilananlar.Count > 0
             ? Sonuc("Uygun", "Profilin ilandaki tüm şartları karşılıyor.")
-            : Sonuc("BilgiEksik", "İlanın uygunluk şartları belirtilmemiş; kesin sonuç için ilanı kontrol et.");
+            : Sonuc("Uygun", "İlanda özel bir şart belirtilmemiş.");
     }
 
     private static string[] Parcala(string? metin) =>

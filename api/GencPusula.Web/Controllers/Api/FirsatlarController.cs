@@ -22,11 +22,6 @@ public class FirsatlarController : ControllerBase
 
     private bool YoneticiMi => User.YoneticiMi();
 
-    private Task<KullaniciProfili?> ProfilGetirAsync() =>
-        _db.KullaniciProfilleri
-            .AsNoTracking()
-            .FirstOrDefaultAsync(p => p.KullaniciId == User.KullaniciId());
-
     private static IActionResult Bulunamadi() =>
         new NotFoundObjectResult(new { kod = "Bulunamadi", mesaj = "Fırsat bulunamadı." });
 
@@ -84,9 +79,28 @@ public class FirsatlarController : ControllerBase
             .AktifOnceSirala()
             .ToListAsync();
 
-        var profil = await ProfilGetirAsync();
+        var profil = await _db.ProfilGetirAsync(User.KullaniciId());
 
         return Ok(firsatlar.Select(f => FirsatDto.Olustur(f, profil, YoneticiMi)).ToList());
+    }
+
+    [HttpGet("sehirler")]
+    [Authorize(AuthenticationSchemes = "Bearer")]
+    public async Task<IActionResult> Sehirler()
+    {
+        var sehirler = await _db.Firsatlar
+            .AsNoTracking()
+            .OnayDurumunaGore(YoneticiMi, null)
+            .Where(f => f.Sehir != "")
+            .Select(f => f.Sehir)
+            .Distinct()
+            .ToListAsync();
+
+        return Ok(sehirler
+            .Select(KonumBolgeleri.Normalle)
+            .Distinct()
+            .OrderBy(s => s)
+            .ToList());
     }
 
     [HttpGet("ara")]
@@ -123,7 +137,7 @@ public class FirsatlarController : ControllerBase
                 .Take(sayfaBoyutu)
                 .ToListAsync();
 
-        var profil = await ProfilGetirAsync();
+        var profil = await _db.ProfilGetirAsync(User.KullaniciId());
 
         return Ok(new SayfaliFirsatCevabi
         {
@@ -148,7 +162,7 @@ public class FirsatlarController : ControllerBase
         _db.Firsatlar.Add(firsat);
         await _db.SaveChangesAsync();
 
-        return StatusCode(201, FirsatDto.Olustur(firsat, await ProfilGetirAsync(), YoneticiMi));
+        return StatusCode(201, FirsatDto.Olustur(firsat, await _db.ProfilGetirAsync(User.KullaniciId()), YoneticiMi));
     }
 
     [HttpPut("{id:int}")]
@@ -164,7 +178,7 @@ public class FirsatlarController : ControllerBase
         FirsatKurallari.BilgileriUygula(firsat, kaynak);
         await _db.SaveChangesAsync();
 
-        return Ok(FirsatDto.Olustur(firsat, await ProfilGetirAsync(), YoneticiMi));
+        return Ok(FirsatDto.Olustur(firsat, await _db.ProfilGetirAsync(User.KullaniciId()), YoneticiMi));
     }
 
     [HttpDelete("{id:int}")]
@@ -194,7 +208,92 @@ public class FirsatlarController : ControllerBase
         firsat.OnayDurumu = istek.OnayDurumu;
         await _db.SaveChangesAsync();
 
-        return Ok(FirsatDto.Olustur(firsat, null, YoneticiMi));
+        return Ok(FirsatDto.Olustur(firsat, await _db.ProfilGetirAsync(User.KullaniciId()), YoneticiMi));
+    }
+
+    private async Task<Firsat?> GorunurFirsatGetirAsync(int id)
+    {
+        var firsat = await _db.Firsatlar.AsNoTracking().FirstOrDefaultAsync(f => f.Id == id);
+        return firsat is not null && (YoneticiMi || firsat.OnayDurumu == OnayDurumlari.Onayli)
+            ? firsat
+            : null;
+    }
+
+    [HttpGet("{id:int}/kontrol-listesi")]
+    [Authorize(AuthenticationSchemes = "Bearer")]
+    public async Task<IActionResult> KontrolListesi(int id)
+    {
+        var firsat = await GorunurFirsatGetirAsync(id);
+        if (firsat is null) return Bulunamadi();
+
+        var maddeler = await KontrolListesiKurallari.GetirVeyaOlusturAsync(_db, firsat);
+        var kullaniciId = User.KullaniciId();
+        var maddeIdleri = maddeler.Select(m => m.Id).ToList();
+        var ilerlemeler = await _db.KullaniciKontrolMaddeleri
+            .AsNoTracking()
+            .Where(k => k.KullaniciId == kullaniciId && maddeIdleri.Contains(k.KontrolListesiMaddesiId))
+            .ToListAsync();
+        var harita = ilerlemeler.ToDictionary(k => k.KontrolListesiMaddesiId);
+
+        return Ok(maddeler
+            .Select(m => KontrolMaddesiDto.Olustur(m, harita.GetValueOrDefault(m.Id)))
+            .ToList());
+    }
+
+    [HttpPatch("{id:int}/kontrol-listesi/{maddeId:int}")]
+    [Authorize(AuthenticationSchemes = "Bearer")]
+    public async Task<IActionResult> KontrolMaddesiDegistir(int id, int maddeId)
+    {
+        var firsat = await GorunurFirsatGetirAsync(id);
+        if (firsat is null) return Bulunamadi();
+
+        var madde = await _db.KontrolListesiMaddeleri
+            .AsNoTracking()
+            .FirstOrDefaultAsync(m => m.Id == maddeId && m.FirsatId == id);
+        if (madde is null) return Bulunamadi();
+
+        var kullaniciId = User.KullaniciId();
+        var ilerleme = await _db.KullaniciKontrolMaddeleri
+            .FirstOrDefaultAsync(k => k.KullaniciId == kullaniciId && k.KontrolListesiMaddesiId == maddeId);
+        if (ilerleme is null)
+        {
+            ilerleme = new KullaniciKontrolMaddesi
+            {
+                KullaniciId = kullaniciId,
+                KontrolListesiMaddesiId = maddeId
+            };
+            _db.KullaniciKontrolMaddeleri.Add(ilerleme);
+        }
+
+        ilerleme.TamamlandiMi = !ilerleme.TamamlandiMi;
+        ilerleme.TamamlanmaTarihi = ilerleme.TamamlandiMi ? DateTime.UtcNow : null;
+        await _db.SaveChangesAsync();
+
+        return Ok(KontrolMaddesiDto.Olustur(madde, ilerleme));
+    }
+
+    [HttpDelete("{id:int}/kontrol-listesi")]
+    [Authorize(AuthenticationSchemes = "Bearer")]
+    public async Task<IActionResult> KontrolListesiSifirla(int id)
+    {
+        var firsat = await GorunurFirsatGetirAsync(id);
+        if (firsat is null) return Bulunamadi();
+
+        var kullaniciId = User.KullaniciId();
+        var maddeIdleri = await _db.KontrolListesiMaddeleri
+            .Where(m => m.FirsatId == id)
+            .Select(m => m.Id)
+            .ToListAsync();
+        var kayitlar = await _db.KullaniciKontrolMaddeleri
+            .Where(k => k.KullaniciId == kullaniciId && maddeIdleri.Contains(k.KontrolListesiMaddesiId))
+            .ToListAsync();
+        if (kayitlar.Count > 0)
+        {
+            _db.KullaniciKontrolMaddeleri.RemoveRange(kayitlar);
+            await _db.SaveChangesAsync();
+        }
+
+        return NoContent();
     }
 
     [HttpGet("{id:int}")]
@@ -208,7 +307,7 @@ public class FirsatlarController : ControllerBase
         if (firsat is null || (!YoneticiMi && firsat.OnayDurumu != OnayDurumlari.Onayli))
             return Bulunamadi();
 
-        var profil = await ProfilGetirAsync();
+        var profil = await _db.ProfilGetirAsync(User.KullaniciId());
         return Ok(FirsatDto.Olustur(firsat, profil, YoneticiMi));
     }
 }
@@ -294,15 +393,7 @@ public class FirsatDto
             GerekliSinif = firsat.GerekliSinif,
             MinNotOrtalamasi = firsat.MinNotOrtalamasi,
             GerekliDilSeviyesi = firsat.GerekliDilSeviyesi,
-            Uygunluk = new UygunlukDto
-            {
-                Durum = sonuc.Durum,
-                Neden = sonuc.Neden,
-                ProfilUyarilari = sonuc.ProfilUyarilari,
-                IlanUyarilari = sonuc.IlanUyarilari,
-                Karsilananlar = sonuc.Karsilananlar,
-                Karsilanmayanlar = sonuc.Karsilanmayanlar
-            }
+            Uygunluk = UygunlukDto.Olustur(sonuc)
         };
     }
 }
@@ -315,6 +406,36 @@ public class UygunlukDto
     public List<string> IlanUyarilari { get; set; } = new();
     public List<string> Karsilananlar { get; set; } = new();
     public List<string> Karsilanmayanlar { get; set; } = new();
+
+    public static UygunlukDto Olustur(UygunlukSonucu sonuc) => new()
+    {
+        Durum = sonuc.Durum,
+        Neden = sonuc.Neden,
+        ProfilUyarilari = sonuc.ProfilUyarilari,
+        IlanUyarilari = sonuc.IlanUyarilari,
+        Karsilananlar = sonuc.Karsilananlar,
+        Karsilanmayanlar = sonuc.Karsilanmayanlar
+    };
+}
+
+public class KontrolMaddesiDto
+{
+    public int Id { get; set; }
+    public string Baslik { get; set; } = string.Empty;
+    public string? Aciklama { get; set; }
+    public bool TamamlandiMi { get; set; }
+    public DateTime? TamamlanmaTarihi { get; set; }
+
+    public static KontrolMaddesiDto Olustur(
+        KontrolListesiMaddesi madde,
+        KullaniciKontrolMaddesi? ilerleme) => new()
+    {
+        Id = madde.Id,
+        Baslik = madde.Baslik,
+        Aciklama = madde.Aciklama,
+        TamamlandiMi = ilerleme?.TamamlandiMi == true,
+        TamamlanmaTarihi = ilerleme?.TamamlandiMi == true ? ilerleme.TamamlanmaTarihi : null
+    };
 }
 
 public class SayfaliFirsatCevabi

@@ -24,12 +24,17 @@ public class ProfilController : ControllerBase
     [HttpGet]
     public async Task<IActionResult> Getir()
     {
-        var profil = await _db.KullaniciProfilleri
-            .AsNoTracking()
-            .FirstOrDefaultAsync(p => p.KullaniciId == User.KullaniciId());
-
+        var profil = await _db.ProfilGetirAsync(User.KullaniciId());
         return Ok(ProfilDto.Olustur(profil));
     }
+
+    [HttpGet("secenekler")]
+    public IActionResult Secenekler() => Ok(new
+    {
+        bolumler = SecenekListeleri.Bolumler,
+        sehirler = SecenekListeleri.Sehirler,
+        siniflar = SecenekListeleri.Siniflar
+    });
 
     [HttpPut]
     public async Task<IActionResult> Guncelle(ProfilIstegi istek)
