@@ -3,19 +3,12 @@
 @using GencPusula.Web.Models
 @model GencPusula.Web.Pages.ProfilModel
 @{
-    var duzenlemeModu = !Model.KayitliProfilVarMi || Model.Duzenle;
     var sayfaBasligi = Model.KayitliProfilVarMi ? "Profilim" : "Profil Oluştur";
     ViewData["Title"] = sayfaBasligi;
     var adSoyad = string.IsNullOrWhiteSpace(Model.Profil.AdSoyad) ? "?" : Model.Profil.AdSoyad.Trim();
     var basHarf = adSoyad.Substring(0, 1).ToUpper(new CultureInfo("tr-TR"));
-    var bolumMetni = string.IsNullOrWhiteSpace(Model.Profil.Bolum) ? "Bölüm belirtilmedi" : Model.Profil.Bolum;
-    var sinifMetni = string.IsNullOrWhiteSpace(Model.Profil.Sinif) ? "Sınıf belirtilmedi" : Model.Profil.Sinif;
-    var agnoMetni = Model.Profil.GenelNotOrtalamasi.HasValue ? Model.Profil.GenelNotOrtalamasi.Value.ToString("0.00") : "Belirtilmedi";
-    var sehirMetni = string.IsNullOrWhiteSpace(Model.Profil.Sehir) ? "Belirtilmedi" : Model.Profil.Sehir;
-    var dilMetni = string.IsNullOrWhiteSpace(Model.Profil.YabanciDilSeviyesi) ? "Belirtilmedi" : Model.Profil.YabanciDilSeviyesi;
-    var seciliTurler = (Model.Profil.TercihEdilenTurler ?? string.Empty)
-        .Split([',', ';', '/'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
-    var ilgiMetni = string.IsNullOrWhiteSpace(Model.Profil.IlgiAlanlari) ? "Henüz ilgi alanı eklenmemiş." : Model.Profil.IlgiAlanlari;
+    var seciliTurler = Model.SeciliTurler;
+    var vazgecUrl = (Model.KayitliProfilVarMi ? Url.Page("/Profil") : Url.Page("/Index")) ?? string.Empty;
 }
 
 <div class="gp-baslik">
@@ -33,26 +26,20 @@
         </div>
     </div>
     <div class="d-flex flex-wrap gap-2">
+        <a href="@vazgecUrl" class="btn btn-outline-secondary btn-sm">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M18 6 6 18M6 6l12 12"/>
+            </svg>
+            Vazgeç
+        </a>
         @if (Model.KayitliProfilVarMi)
         {
-            @if (duzenlemeModu)
-            {
-                <button type="submit" form="profilFormu" class="btn btn-dark btn-sm">
-                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                        <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2Z"/><path d="M17 21v-8H7v8M7 3v5h8"/>
-                    </svg>
-                    Kaydet
-                </button>
-            }
-            else
-            {
-                <a asp-page="/Profil" asp-route-Duzenle="true" class="btn btn-dark btn-sm">
-                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                        <path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/>
-                    </svg>
-                    Profili Düzenle
-                </a>
-            }
+            <button type="submit" form="profilFormu" class="btn btn-dark btn-sm">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2Z"/><path d="M17 21v-8H7v8M7 3v5h8"/>
+                </svg>
+                Kaydet
+            </button>
         }
     </div>
 </div>
@@ -88,22 +75,8 @@
         <form id="profilFormu" method="post" enctype="multipart/form-data" novalidate>
             <div class="gp-profil-duzen">
                 <div class="gp-profil-foto-kolon">
-                    @if (duzenlemeModu)
-                    {
-                        <input asp-for="ProfilFotografi" type="file" accept="image/png,image/jpeg,image/webp" class="d-none" />
-                        <label for="ProfilFotografi" class="gp-profil-foto-secim" title="Profil fotoğrafını değiştir">
-                            @if (!string.IsNullOrWhiteSpace(Model.Profil.ProfilFotografiYolu))
-                            {
-                                <img src="@Model.Profil.ProfilFotografiYolu" alt="Profil fotoğrafı" class="gp-profil-foto" />
-                            }
-                            else
-                            {
-                                <span class="gp-profil-avatar" aria-hidden="true">@basHarf</span>
-                            }
-                        </label>
-                    }
-                    else
-                    {
+                    <input asp-for="ProfilFotografi" type="file" accept="image/png,image/jpeg,image/webp" class="d-none" />
+                    <label for="ProfilFotografi" class="gp-profil-foto-secim" title="Profil fotoğrafını değiştir">
                         @if (!string.IsNullOrWhiteSpace(Model.Profil.ProfilFotografiYolu))
                         {
                             <img src="@Model.Profil.ProfilFotografiYolu" alt="Profil fotoğrafı" class="gp-profil-foto" />
@@ -112,210 +85,123 @@
                         {
                             <span class="gp-profil-avatar" aria-hidden="true">@basHarf</span>
                         }
-                    }
+                    </label>
 
-                    <div class="small text-muted text-center">
-                        <div class="gp-bilgi-etiket">Son Güncelleme</div>
-                        @Model.Profil.GuncellenmeTarihi.ToLocalTime().ToString("dd.MM.yyyy HH:mm")
-                    </div>
+                    @if (Model.KayitliProfilVarMi)
+                    {
+                        <div class="small text-muted text-center">
+                            <div class="gp-bilgi-etiket">Son Güncelleme</div>
+                            @Model.Profil.GuncellenmeTarihi.ToLocalTime().ToString("dd.MM.yyyy HH:mm")
+                        </div>
+                    }
                 </div>
 
                 <div class="gp-profil-icerik">
-                    @if (duzenlemeModu)
-                    {
-                        <div asp-validation-summary="ModelOnly" class="text-danger"></div>
-                        <span asp-validation-for="ProfilFotografi" class="text-danger small d-block"></span>
-                    }
+                    <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+                    <span asp-validation-for="ProfilFotografi" class="text-danger small d-block"></span>
 
                     <div class="gp-profil-grid">
-                <div class="gp-profil-oge">
-                    @if (duzenlemeModu)
-                    {
-                        <label asp-for="Profil.Ad" class="gp-bilgi-etiket">Ad</label>
-                        <input asp-for="Profil.Ad" class="gp-profil-alan" placeholder="Adınız" />
-                        <span asp-validation-for="Profil.Ad" class="text-danger small"></span>
-                    }
-                    else
-                    {
-                        <div class="gp-bilgi-etiket mb-1">Ad</div>
-                        <div class="gp-profil-deger @(string.IsNullOrWhiteSpace(Model.Profil.Ad) ? "bos" : "")">@(string.IsNullOrWhiteSpace(Model.Profil.Ad) ? "Belirtilmedi" : Model.Profil.Ad)</div>
-                    }
-                </div>
-
-                <div class="gp-profil-oge">
-                    @if (duzenlemeModu)
-                    {
-                        <label asp-for="Profil.Soyad" class="gp-bilgi-etiket">Soyad</label>
-                        <input asp-for="Profil.Soyad" class="gp-profil-alan" placeholder="Soyadınız" />
-                        <span asp-validation-for="Profil.Soyad" class="text-danger small"></span>
-                    }
-                    else
-                    {
-                        <div class="gp-bilgi-etiket mb-1">Soyad</div>
-                        <div class="gp-profil-deger @(string.IsNullOrWhiteSpace(Model.Profil.Soyad) ? "bos" : "")">@(string.IsNullOrWhiteSpace(Model.Profil.Soyad) ? "Belirtilmedi" : Model.Profil.Soyad)</div>
-                    }
-                </div>
-
-                <div class="gp-profil-oge">
-                    @if (duzenlemeModu)
-                    {
-                        <label asp-for="Profil.Bolum" class="gp-bilgi-etiket">Bölüm</label>
-                        <input asp-for="Profil.Bolum" list="bolumSecenekleri" class="gp-profil-alan" placeholder="Bölüm seçin veya yazın..." autocomplete="off" />
-                        <datalist id="bolumSecenekleri">
-                            @foreach (var bolum in Model.BolumSecenekleri)
-                            {
-                                <option value="@bolum"></option>
-                            }
-                        </datalist>
-                        <span asp-validation-for="Profil.Bolum" class="text-danger small"></span>
-                    }
-                    else
-                    {
-                        <div class="gp-bilgi-etiket mb-1">Bölüm</div>
-                        <div class="gp-profil-deger @(string.IsNullOrWhiteSpace(Model.Profil.Bolum) ? "bos" : "")">@bolumMetni</div>
-                    }
-                </div>
-
-                <div class="gp-profil-oge">
-                    @if (duzenlemeModu)
-                    {
-                        <label asp-for="Profil.Sinif" class="gp-bilgi-etiket">Sınıf / Düzey</label>
-                        <select asp-for="Profil.Sinif" class="form-select gp-profil-alan">
-                            <option value="">Seçiniz...</option>
-                            @foreach (var sinif in Model.SinifSecenekleri)
-                            {
-                                <option value="@sinif">@sinif</option>
-                            }
-                        </select>
-                        <span asp-validation-for="Profil.Sinif" class="text-danger small"></span>
-                    }
-                    else
-                    {
-                        <div class="gp-bilgi-etiket mb-1">Sınıf / Düzey</div>
-                        <div class="gp-profil-deger @(string.IsNullOrWhiteSpace(Model.Profil.Sinif) ? "bos" : "")">@sinifMetni</div>
-                    }
-                </div>
-
-                <div class="gp-profil-oge">
-                    @if (duzenlemeModu)
-                    {
-                        <label asp-for="Profil.GenelNotOrtalamasi" class="gp-bilgi-etiket">Genel Not Ortalaması</label>
-                        <input asp-for="Profil.GenelNotOrtalamasi"
-                               type="number"
-                               step="0.01"
-                               class="gp-profil-alan"
-                               placeholder="Örn: 3.25"
-                               data-val-number="Geçerli bir sayısal not ortalaması giriniz."
-                               data-msg-step="En fazla iki ondalık basamak giriniz." />
-                        <span asp-validation-for="Profil.GenelNotOrtalamasi" class="text-danger small"></span>
-                    }
-                    else
-                    {
-                        <div class="gp-bilgi-etiket mb-1">Genel Not Ortalaması</div>
-                        <div class="gp-profil-deger @(Model.Profil.GenelNotOrtalamasi.HasValue ? "" : "bos")">@agnoMetni</div>
-                    }
-                </div>
-
-                <div class="gp-profil-oge">
-                    @if (duzenlemeModu)
-                    {
-                        <label asp-for="Profil.Sehir" class="gp-bilgi-etiket">Şehir</label>
-                        <input asp-for="Profil.Sehir" list="sehirSecenekleri" class="gp-profil-alan" placeholder="Şehir seçin veya yazın..." autocomplete="off" />
-                        <datalist id="sehirSecenekleri">
-                            @foreach (var sehir in Model.SehirSecenekleri)
-                            {
-                                <option value="@sehir"></option>
-                            }
-                        </datalist>
-                        <span asp-validation-for="Profil.Sehir" class="text-danger small"></span>
-                    }
-                    else
-                    {
-                        <div class="gp-bilgi-etiket mb-1">Şehir</div>
-                        <div class="gp-profil-deger @(string.IsNullOrWhiteSpace(Model.Profil.Sehir) ? "bos" : "")">@sehirMetni</div>
-                    }
-                </div>
-
-                <div class="gp-profil-oge">
-                    @if (duzenlemeModu)
-                    {
-                        <label asp-for="Profil.YabanciDilSeviyesi" class="gp-bilgi-etiket">Yabancı Dil</label>
-                        <input asp-for="Profil.YabanciDilSeviyesi" list="dilSecenekleri" class="gp-profil-alan" placeholder="Dil seviyesi seçin veya yazın..." autocomplete="off" />
-                        <datalist id="dilSecenekleri">
-                            @foreach (var dil in Model.DilSecenekleri)
-                            {
-                                <option value="@dil"></option>
-                            }
-                        </datalist>
-                        <span asp-validation-for="Profil.YabanciDilSeviyesi" class="text-danger small"></span>
-                    }
-                    else
-                    {
-                        <div class="gp-bilgi-etiket mb-1">Yabancı Dil</div>
-                        <div class="gp-profil-deger @(string.IsNullOrWhiteSpace(Model.Profil.YabanciDilSeviyesi) ? "bos" : "")">@dilMetni</div>
-                    }
-                </div>
-
-                <div class="gp-profil-oge">
-                    <div class="gp-bilgi-etiket @(duzenlemeModu ? "" : "mb-1")">Fırsat Türleri</div>
-                    @if (duzenlemeModu)
-                    {
-                        <div class="d-flex flex-wrap gap-2">
-                            @for (var i = 0; i < Model.TurSecenekleri.Count; i++)
-                            {
-                                var tur = Model.TurSecenekleri[i];
-                                var seciliMi = Model.SeciliTurler.Any(t => KategoriGorselleri.RenkSinifi(t) == KategoriGorselleri.RenkSinifi(tur));
-                                var turId = $"tur-{i}";
-                                <input type="checkbox" class="tur-onay" id="@turId" name="SeciliTurler" value="@tur" checked="@seciliMi" autocomplete="off" />
-                                <label class="tur-ikon @KategoriGorselleri.RenkSinifi(tur)" for="@turId" title="@tur" aria-label="@tur">
-                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                        @Html.Raw(KategoriGorselleri.IkonYolu(tur))
-                                    </svg>
-                                </label>
-                            }
+                        <div class="gp-profil-oge">
+                            <label asp-for="Profil.Ad" class="gp-bilgi-etiket">Ad</label>
+                            <input asp-for="Profil.Ad" class="gp-profil-alan" placeholder="Adınız" />
+                            <span asp-validation-for="Profil.Ad" class="text-danger small"></span>
                         </div>
-                        <span asp-validation-for="Profil.TercihEdilenTurler" class="text-danger small"></span>
-                    }
-                    else
-                    {
-                        <div class="gp-profil-deger @(seciliTurler.Length == 0 ? "bos" : "d-flex flex-wrap gap-2")">
-                            @if (seciliTurler.Length == 0)
-                            {
-                                <span>Belirtilmedi</span>
-                            }
-                            else
-                            {
-                                @foreach (var tur in seciliTurler)
+
+                        <div class="gp-profil-oge">
+                            <label asp-for="Profil.Soyad" class="gp-bilgi-etiket">Soyad</label>
+                            <input asp-for="Profil.Soyad" class="gp-profil-alan" placeholder="Soyadınız" />
+                            <span asp-validation-for="Profil.Soyad" class="text-danger small"></span>
+                        </div>
+
+                        <div class="gp-profil-oge">
+                            <label asp-for="Profil.Bolum" class="gp-bilgi-etiket">Bölüm</label>
+                            <input asp-for="Profil.Bolum" list="bolumSecenekleri" class="gp-profil-alan" placeholder="Bölüm seçin veya yazın..." autocomplete="off" />
+                            <datalist id="bolumSecenekleri">
+                                @foreach (var bolum in Model.BolumSecenekleri)
                                 {
-                                    <span class="tur-ikon @KategoriGorselleri.RenkSinifi(tur)" title="@tur" aria-label="@tur">
-                                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <option value="@bolum"></option>
+                                }
+                            </datalist>
+                            <span asp-validation-for="Profil.Bolum" class="text-danger small"></span>
+                        </div>
+
+                        <div class="gp-profil-oge">
+                            <label asp-for="Profil.Sinif" class="gp-bilgi-etiket">Sınıf / Düzey</label>
+                            <select asp-for="Profil.Sinif" class="form-select gp-profil-alan">
+                                <option value="">Seçiniz...</option>
+                                @foreach (var sinif in Model.SinifSecenekleri)
+                                {
+                                    <option value="@sinif">@sinif</option>
+                                }
+                            </select>
+                            <span asp-validation-for="Profil.Sinif" class="text-danger small"></span>
+                        </div>
+
+                        <div class="gp-profil-oge">
+                            <label asp-for="Profil.GenelNotOrtalamasi" class="gp-bilgi-etiket">Genel Not Ortalaması</label>
+                            <input asp-for="Profil.GenelNotOrtalamasi"
+                                   type="number"
+                                   step="0.01"
+                                   class="gp-profil-alan"
+                                   placeholder="Örn: 3.25"
+                                   data-val-number="Geçerli bir sayısal not ortalaması giriniz."
+                                   data-msg-step="En fazla iki ondalık basamak giriniz." />
+                            <span asp-validation-for="Profil.GenelNotOrtalamasi" class="text-danger small"></span>
+                        </div>
+
+                        <div class="gp-profil-oge">
+                            <label asp-for="Profil.Sehir" class="gp-bilgi-etiket">Şehir</label>
+                            <input asp-for="Profil.Sehir" list="sehirSecenekleri" class="gp-profil-alan" placeholder="Şehir seçin veya yazın..." autocomplete="off" />
+                            <datalist id="sehirSecenekleri">
+                                @foreach (var sehir in Model.SehirSecenekleri)
+                                {
+                                    <option value="@sehir"></option>
+                                }
+                            </datalist>
+                            <span asp-validation-for="Profil.Sehir" class="text-danger small"></span>
+                        </div>
+
+                        <div class="gp-profil-oge">
+                            <label asp-for="Profil.YabanciDilSeviyesi" class="gp-bilgi-etiket">Yabancı Dil</label>
+                            <input asp-for="Profil.YabanciDilSeviyesi" list="dilSecenekleri" class="gp-profil-alan" placeholder="Dil seviyesi seçin veya yazın..." autocomplete="off" />
+                            <datalist id="dilSecenekleri">
+                                @foreach (var dil in Model.DilSecenekleri)
+                                {
+                                    <option value="@dil"></option>
+                                }
+                            </datalist>
+                            <span asp-validation-for="Profil.YabanciDilSeviyesi" class="text-danger small"></span>
+                        </div>
+
+                        <div class="gp-profil-oge">
+                            <div class="gp-bilgi-etiket mb-1">Fırsat Türleri</div>
+                            <div class="d-flex flex-wrap gap-2">
+                                @for (var i = 0; i < Model.TurSecenekleri.Count; i++)
+                                {
+                                    var tur = Model.TurSecenekleri[i];
+                                    var seciliMi = seciliTurler.Any(t => KategoriGorselleri.RenkSinifi(t) == KategoriGorselleri.RenkSinifi(tur));
+                                    var turId = $"tur-{i}";
+                                    <input type="checkbox" class="tur-onay" id="@turId" name="SeciliTurler" value="@tur" checked="@seciliMi" autocomplete="off" />
+                                    <label class="tur-ikon @KategoriGorselleri.RenkSinifi(tur)" for="@turId" title="@KategoriGorselleri.GorunenAd(tur)" aria-label="@KategoriGorselleri.GorunenAd(tur)">
+                                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                                             @Html.Raw(KategoriGorselleri.IkonYolu(tur))
                                         </svg>
-                                    </span>
+                                    </label>
                                 }
-                            }
+                            </div>
+                            <span asp-validation-for="Profil.TercihEdilenTurler" class="text-danger small"></span>
                         </div>
-                    }
-                </div>
 
-                <div class="gp-profil-oge gp-profil-oge-tam">
-                    @if (duzenlemeModu)
-                    {
-                        <label asp-for="Profil.IlgiAlanlari" class="gp-bilgi-etiket">İlgi Alanları ve Yetkinlikler</label>
-                        <textarea asp-for="Profil.IlgiAlanlari" class="gp-profil-alan" rows="3" placeholder="Örn: Web Geliştirme, Yapay Zeka, Mobil Uygulama, Veri Bilimi..."></textarea>
-                        <span asp-validation-for="Profil.IlgiAlanlari" class="text-danger small"></span>
-                    }
-                    else
-                    {
-                        <div class="gp-bilgi-etiket mb-1">İlgi Alanları ve Yetkinlikler</div>
-                        <div class="gp-profil-deger @(string.IsNullOrWhiteSpace(Model.Profil.IlgiAlanlari) ? "bos" : "")">@ilgiMetni</div>
-                    }
-                </div>
-            </div>
+                        <div class="gp-profil-oge gp-profil-oge-tam">
+                            <label asp-for="Profil.IlgiAlanlari" class="gp-bilgi-etiket">İlgi Alanları ve Yetkinlikler</label>
+                            <textarea asp-for="Profil.IlgiAlanlari" class="gp-profil-alan" rows="3" placeholder="Örn: Web Geliştirme, Yapay Zeka, Mobil Uygulama, Veri Bilimi..."></textarea>
+                            <span asp-validation-for="Profil.IlgiAlanlari" class="text-danger small"></span>
+                        </div>
+                    </div>
                 </div>
             </div>
 
-            @if (duzenlemeModu && !Model.KayitliProfilVarMi)
+            @if (!Model.KayitliProfilVarMi)
             {
                 <div class="d-flex justify-content-end mt-4">
                     <button type="submit" class="btn btn-dark px-4">Profili Oluştur</button>

@@ -1217,19 +1217,6 @@ body {
     grid-column: 1 / -1;
 }
 
-.gp-profil-deger {
-    font-size: 0.95rem;
-    font-weight: 600;
-    color: var(--gp-heading);
-    line-height: 1.45;
-    word-break: break-word;
-}
-
-.gp-profil-deger.bos {
-    font-weight: 400;
-    color: var(--gp-muted);
-}
-
 .gp-profil-alan,
 .gp-profil-alan:focus {
     width: 100%;
@@ -1329,15 +1316,4 @@ textarea[data-auto-grow] {
 
 .tur-onay:focus-visible + .tur-ikon {
     box-shadow: 0 0 0 0.2rem var(--gp-focus-ring);
-}
-
-.gp-profil-deger .tur-ikon {
-    width: 2.25rem;
-    height: 2.25rem;
-    opacity: 1;
-    cursor: default;
-}
-
-.gp-profil-deger .tur-ikon:hover {
-    transform: none;
 }

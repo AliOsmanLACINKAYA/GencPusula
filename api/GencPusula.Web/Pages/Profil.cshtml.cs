@@ -36,9 +36,6 @@ namespace GencPusula.Web.Pages
         public List<string> BolumSecenekleri { get; set; } = new(SecenekListeleri.Bolumler);
         public List<string> DilSecenekleri { get; set; } = new(SecenekListeleri.DilSeviyeleri);
 
-        [BindProperty(SupportsGet = true)]
-        public bool Duzenle { get; set; }
-
         public bool KayitliProfilVarMi { get; set; }
         public List<string> EksikAlanlar => ProfilKurallari.EksikAlanlar(Profil);
 
@@ -64,7 +61,6 @@ namespace GencPusula.Web.Pages
             else
             {
                 Profil = new KullaniciProfili { KullaniciId = kullaniciId };
-                Duzenle = true;
             }
         }
 
@@ -95,7 +91,6 @@ namespace GencPusula.Web.Pages
             {
                 TurSecenekleri = await KategoriListesi.YukleAsync(_context);
                 KayitliProfilVarMi = mevcutProfil != null;
-                Duzenle = true;
                 if (mevcutProfil != null)
                 {
                     Profil.ProfilFotografiYolu = mevcutProfil.ProfilFotografiYolu;
