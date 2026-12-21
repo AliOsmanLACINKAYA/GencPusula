@@ -79,6 +79,21 @@ abstract final class Tema {
           side: const BorderSide(color: Renkler.border),
         ),
       ),
+      snackBarTheme: SnackBarThemeData(
+        behavior: SnackBarBehavior.floating,
+        backgroundColor: Renkler.ink,
+        elevation: 4,
+        insetPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+        showCloseIcon: true,
+        closeIconColor: Colors.white70,
+        contentTextStyle: const TextStyle(
+          color: Colors.white,
+          fontSize: 14,
+          fontWeight: FontWeight.w500,
+        ),
+        actionTextColor: Renkler.accent,
+      ),
     );
   }
 }
