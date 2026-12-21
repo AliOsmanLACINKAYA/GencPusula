@@ -243,7 +243,7 @@ namespace GencPusula.Web.Pages
                     && (yoneticiMi || k.Firsat!.OnayDurumu == OnayDurumlari.Onayli));
 
             if (!maddeVarMi)
-                return RedirectToPage(new { id });
+                return RedirectToPage(null, null, new { id }, "kontrol-listesi");
 
             var kayit = await _db.KullaniciKontrolMaddeleri
                 .FirstOrDefaultAsync(k => k.KullaniciId == kullaniciId && k.KontrolListesiMaddesiId == maddeId);
@@ -266,7 +266,7 @@ namespace GencPusula.Web.Pages
                 ? "Adım tamamlandı olarak işaretlendi."
                 : "Adım işareti kaldırıldı.";
 
-            return RedirectToPage(new { id });
+            return RedirectToPage(null, null, new { id }, $"madde-{maddeId}");
         }
 
         public async Task<IActionResult> OnPostTumunuSifirlaAsync(int id)
@@ -288,7 +288,7 @@ namespace GencPusula.Web.Pages
                 TempData["BilgiMesaji"] = "Bu fırsat için tüm kontrol listesi işaretleri temizlendi.";
             }
 
-            return RedirectToPage(new { id });
+            return RedirectToPage(null, null, new { id }, "kontrol-listesi");
         }
     }
 }

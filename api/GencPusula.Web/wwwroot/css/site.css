@@ -932,6 +932,11 @@ body {
     color: #2f9e6f;
 }
 
+.gp-onay-rozeti {
+    padding: 0.45em 0.75em;
+    font-size: 0.9rem;
+}
+
 .gp-kontrol-liste {
     list-style: none;
     margin: 0;
@@ -943,6 +948,11 @@ body {
     align-items: flex-start;
     gap: 0.65rem;
     padding: 0.55rem 0;
+}
+
+#kontrol-listesi,
+.gp-kontrol-check {
+    scroll-margin-top: 5.5rem;
 }
 
 .gp-kontrol-madde + .gp-kontrol-madde {
@@ -982,17 +992,21 @@ body {
 }
 
 .gp-kontrol-aciklama {
-    font-size: 0.8rem;
+    font-size: 0.85rem;
     color: var(--gp-muted);
     line-height: 1.4;
     margin-top: 0.1rem;
 }
 
 .gp-kontrol-tarih {
-    font-size: 0.72rem;
+    flex: 0 0 7.25rem;
+    align-self: center;
+    margin-left: auto;
+    font-size: 0.85rem;
     font-weight: 600;
     color: #2f9e6f;
-    margin-top: 0.15rem;
+    text-align: center;
+    white-space: nowrap;
 }
 
 .gp-bos {

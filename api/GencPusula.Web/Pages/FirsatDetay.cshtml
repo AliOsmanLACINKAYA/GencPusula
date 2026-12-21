@@ -58,8 +58,8 @@ else
                 <h3 class="fw-bold mb-2">@Model.SeciliFirsat.Baslik</h3>
 
                 <div class="d-flex flex-wrap align-items-center gap-2 gap-md-3 text-muted small mb-3">
-                    <span class="firsat-kategori-ikon firsat-ikon-kucuk @KategoriGorselleri.RenkSinifi(Model.SeciliFirsat.FirsatTuru)" aria-hidden="true">
-                        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <span class="firsat-kategori-ikon firsat-ikon-kucuk @KategoriGorselleri.RenkSinifi(Model.SeciliFirsat.FirsatTuru)" title="@KategoriGorselleri.GorunenAd(Model.SeciliFirsat.FirsatTuru)" aria-label="@KategoriGorselleri.GorunenAd(Model.SeciliFirsat.FirsatTuru)">
+                        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                             @Html.Raw(KategoriGorselleri.IkonYolu(Model.SeciliFirsat.FirsatTuru))
                         </svg>
                     </span>
@@ -102,7 +102,7 @@ else
                     <div class="ms-auto d-inline-flex align-items-center gap-2">
                         @if (yoneticiMi)
                         {
-                            <span class="badge @OnayDurumlari.RozetSinifiGetir(Model.SeciliFirsat.OnayDurumu)">@Model.SeciliFirsat.OnayDurumu</span>
+                            <span class="badge gp-onay-rozeti @OnayDurumlari.RozetSinifiGetir(Model.SeciliFirsat.OnayDurumu)">@Model.SeciliFirsat.OnayDurumu</span>
                         }
 
                         @if (!string.IsNullOrWhiteSpace(Model.SeciliFirsat.KaynakBaglantisi))
@@ -197,16 +197,13 @@ else
                     </div>
                     @if (girisYapildiMi)
                     {
-                        @if (Model.TamamlananAdim > 0)
-                        {
-                            <form method="post" asp-page-handler="TumunuSifirla" asp-route-id="@Model.SeciliFirsat.Id" class="d-inline-flex">
-                                <button type="submit" class="gp-ikon-btn" title="İşaretleri Temizle" aria-label="İşaretleri Temizle">
-                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                        <path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/>
-                                    </svg>
-                                </button>
-                            </form>
-                        }
+                        <form method="post" asp-page-handler="TumunuSifirla" asp-route-id="@Model.SeciliFirsat.Id" class="d-inline-flex @(Model.TamamlananAdim > 0 ? "" : "invisible")">
+                            <button type="submit" class="gp-ikon-btn" title="İşaretleri Temizle" aria-label="İşaretleri Temizle" tabindex="@(Model.TamamlananAdim > 0 ? "0" : "-1")">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/>
+                                </svg>
+                            </button>
+                        </form>
                     }
                     else
                     {
@@ -219,6 +216,9 @@ else
                     {
                         var tamamlandi = Model.TamamlananMaddeIdleri.Contains(madde.Id);
                         Model.IlerlemeDurumlari.TryGetValue(madde.Id, out var ilerleme);
+                        var tamamlanmaTarihi = tamamlandi && ilerleme?.TamamlanmaTarihi != null
+                            ? ilerleme.TamamlanmaTarihi.Value.ToLocalTime().ToString("dd.MM.yyyy HH:mm")
+                            : string.Empty;
                         <li class="gp-kontrol-madde @(tamamlandi ? "tamam" : "")">
                             @if (girisYapildiMi)
                             {
@@ -230,11 +230,8 @@ else
                                         {
                                             <div class="gp-kontrol-aciklama">@madde.Aciklama</div>
                                         }
-                                        @if (tamamlandi && ilerleme?.TamamlanmaTarihi != null)
-                                        {
-                                            <div class="gp-kontrol-tarih">Tamamlandı: @ilerleme.TamamlanmaTarihi.Value.ToLocalTime().ToString("dd.MM.yyyy HH:mm")</div>
-                                        }
                                     </div>
+                                    <span class="gp-kontrol-tarih">@tamamlanmaTarihi</span>
                                 </form>
                             }
                             else
