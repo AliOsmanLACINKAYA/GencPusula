@@ -6,6 +6,7 @@ import '../../cekirdek/yardimcilar/tarih.dart';
 import '../../cekirdek/bilesenler/uygulama_butonu.dart';
 import '../../cekirdek/bilesenler/bos_durum.dart';
 import '../../cekirdek/bilesenler/etiket_rozeti.dart';
+import '../../cekirdek/bilesenler/kategori_ikonu.dart';
 import '../../cekirdek/bilesenler/duyarli_govde.dart';
 import '../../cekirdek/bilesenler/metin_alani.dart';
 import '../../paylasilan/modeller/firsat_ozeti.dart';
@@ -313,6 +314,7 @@ class _AdminScreenState extends State<YonetimEkrani> {
               color: firsat.onayDurumu == 'Onaylı'
                   ? Renkler.success
                   : Renkler.accent,
+              buyuk: true,
             ),
           Text(
             firsat.sonTarih,
@@ -392,7 +394,10 @@ class _AdminScreenState extends State<YonetimEkrani> {
             decoration: const InputDecoration(labelText: 'Kategori'),
             items: [
               for (final kategori in _kategoriler)
-                DropdownMenuItem(value: kategori, child: Text(kategori)),
+                DropdownMenuItem(
+                  value: kategori,
+                  child: Text(kategoriGorunenAd(kategori)),
+                ),
             ],
             onChanged: (deger) => setState(() => _kategori = deger),
             validator: (deger) => deger == null ? 'Kategori seçin.' : null,
@@ -435,26 +440,41 @@ class _AdminScreenState extends State<YonetimEkrani> {
               _alan(_dil, 'Dil seviyesi', ipucu: 'B1'),
             ],
           ),
-          Row(
-            children: [
-              if (_duzenlenenId != null) ...[
-                Expanded(
-                  child: OutlinedButton(
-                    onPressed: () => setState(_formuTemizle),
-                    child: const Text('Vazgeç'),
-                  ),
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final vazgec = OutlinedButton.icon(
+                onPressed: _kaydediliyor
+                    ? null
+                    : () => setState(_formuTemizle),
+                style: OutlinedButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(horizontal: 10),
                 ),
-                const SizedBox(width: 12),
-              ],
-              Expanded(
-                child: UygulamaButonu(
-                  label: _duzenlenenId == null ? 'Fırsat Ekle' : 'Güncelle',
-                  icon: _duzenlenenId == null ? Icons.add : Icons.save_outlined,
-                  isLoading: _kaydediliyor,
-                  onPressed: _kaydet,
-                ),
-              ),
-            ],
+                icon: const Icon(Icons.close, size: 18),
+                label: const Text('Vazgeç'),
+              );
+              final kaydet = UygulamaButonu(
+                label: _duzenlenenId == null ? 'Fırsat Ekle' : 'Güncelle',
+                icon: _duzenlenenId == null
+                    ? Icons.add
+                    : Icons.save_outlined,
+                isLoading: _kaydediliyor,
+                onPressed: _kaydet,
+                padding: const EdgeInsets.symmetric(horizontal: 10),
+              );
+              if (constraints.maxWidth < 400) {
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [vazgec, const SizedBox(height: 8), kaydet],
+                );
+              }
+              return Row(
+                children: [
+                  Expanded(child: vazgec),
+                  const SizedBox(width: 12),
+                  Expanded(child: kaydet),
+                ],
+              );
+            },
           ),
         ],
       ),

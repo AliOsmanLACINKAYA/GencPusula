@@ -7,17 +7,20 @@ class UygulamaButonu extends StatelessWidget {
     this.onPressed,
     this.isLoading = false,
     this.icon,
+    this.padding,
   });
 
   final String label;
   final VoidCallback? onPressed;
   final bool isLoading;
   final IconData? icon;
+  final EdgeInsetsGeometry? padding;
 
   @override
   Widget build(BuildContext context) {
     return FilledButton(
       onPressed: isLoading ? null : onPressed,
+      style: padding == null ? null : FilledButton.styleFrom(padding: padding),
       child: isLoading
           ? SizedBox(
               width: 20,
