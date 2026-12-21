@@ -9,6 +9,7 @@ using GencPusula.Web.Data;
 using GencPusula.Web.Models;
 using GencPusula.Web.Pages;
 using GencPusula.Web.Pages.Yonetim;
+using GencPusula.Web.ViewModels;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
@@ -274,6 +275,41 @@ public class SayfaSenaryoTestleri
         var cevap = Assert.IsType<ObjectResult>(sonuc);
         var hata = Assert.IsType<ValidationProblemDetails>(cevap.Value);
         Assert.Contains("Geçerli bir başvuru durumu seçin.", hata.Errors[nameof(KayitliFirsatGuncelleIstegi.BasvuruDurumu)]);
+    }
+
+    [Fact]
+    public async Task Kategoriler_TekrarlananYarismaKaydini_TekillestirirVeTurkceGosterir()
+    {
+        using var db = BellekDb();
+        db.Kategoriler.AddRange(
+            new Kategori { Ad = "Yarisma" },
+            new Kategori { Ad = "Yarışma" });
+        await db.SaveChangesAsync();
+
+        var kategoriler = await KategoriListesi.YukleAsync(db);
+
+        Assert.Equal("Yarisma", Assert.Single(kategoriler));
+        Assert.Equal("Yarışma", KategoriGorselleri.GorunenAd(kategoriler[0]));
+    }
+
+    [Fact]
+    public async Task FirsatlarSayfasi_KategoriFiltresi_TurkceVeAsciiAyniSonucuVerir()
+    {
+        using var db = BellekDb();
+        var firsat = OrnekFirsat("Yarışma İlanı", OnayDurumlari.Onayli);
+        firsat.FirsatTuru = "Yarisma";
+        db.Firsatlar.Add(firsat);
+        await db.SaveChangesAsync();
+
+        var sayfa = new GencPusula.Web.Pages.FirsatlarModel(db)
+        {
+            PageContext = new PageContext { HttpContext = KullaniciBaglami() },
+            SeciliKategori = "Yarışma"
+        };
+
+        await sayfa.OnGetAsync();
+
+        Assert.Equal("Yarışma İlanı", Assert.Single(sayfa.FirsatListesi).Baslik);
     }
 
 }

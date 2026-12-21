@@ -12,16 +12,32 @@ public static class FirsatKurallari
     public static void BilgileriUygula(Firsat hedef, Firsat kaynak)
     {
         hedef.FirsatTuru = kaynak.FirsatTuru;
-        hedef.Baslik = kaynak.Baslik;
-        hedef.Aciklama = kaynak.Aciklama;
-        hedef.SonBasvuruTarihi = DateTime.SpecifyKind(kaynak.SonBasvuruTarihi, DateTimeKind.Utc);
+        hedef.Baslik = (kaynak.Baslik ?? string.Empty).Trim();
+        hedef.Aciklama = (kaynak.Aciklama ?? string.Empty).Trim();
+        hedef.SonBasvuruTarihi = DateTime.SpecifyKind(kaynak.SonBasvuruTarihi.Date, DateTimeKind.Utc);
         hedef.Sehir = KonumBolgeleri.Normalle(kaynak.Sehir);
-        hedef.KaynakBaglantisi = kaynak.KaynakBaglantisi;
-        hedef.GerekliBolum = kaynak.GerekliBolum;
-        hedef.GerekliSinif = kaynak.GerekliSinif;
+        hedef.KaynakBaglantisi = (kaynak.KaynakBaglantisi ?? string.Empty).Trim();
+        hedef.GerekliBolum = DegerVeyaNull(kaynak.GerekliBolum);
+        hedef.GerekliSinif = DegerVeyaNull(kaynak.GerekliSinif);
         hedef.MinNotOrtalamasi = kaynak.MinNotOrtalamasi;
-        hedef.GerekliDilSeviyesi = kaynak.GerekliDilSeviyesi;
+        hedef.GerekliDilSeviyesi = DegerVeyaNull(kaynak.GerekliDilSeviyesi);
         hedef.SonKontrolTarihi = DateTime.UtcNow;
+    }
+
+    private static string? DegerVeyaNull(string? deger) =>
+        string.IsNullOrWhiteSpace(deger) ? null : deger.Trim();
+
+    public static async Task<string?> KategoriEsleAsync(ApplicationDbContext db, string? firsatTuru)
+    {
+        var aranan = KonumBolgeleri.Sadele(firsatTuru);
+        if (aranan.Length == 0) return null;
+
+        var kategoriler = await db.Kategoriler
+            .AsNoTracking()
+            .Select(k => k.Ad)
+            .ToListAsync();
+
+        return kategoriler.FirstOrDefault(k => KonumBolgeleri.Sadele(k) == aranan);
     }
 
     public static async Task FormuDogrulaAsync(PageModel sayfa, Firsat firsat, ApplicationDbContext db)
@@ -42,7 +58,10 @@ public static class FirsatKurallari
             sayfa.ModelState.AddModelError(tarihAnahtari, "Son başvuru tarihi geçmiş olamaz.");
         }
 
-        if (!await db.Kategoriler.AnyAsync(k => k.Ad == firsat.FirsatTuru))
+        var kategori = await KategoriEsleAsync(db, firsat.FirsatTuru);
+        if (kategori is null)
             sayfa.ModelState.AddModelError($"{nameof(Firsat)}.{nameof(Firsat.FirsatTuru)}", GecerliKategoriMesaji);
+        else
+            firsat.FirsatTuru = kategori;
     }
 }

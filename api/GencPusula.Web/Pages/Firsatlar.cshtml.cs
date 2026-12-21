@@ -53,7 +53,7 @@ namespace GencPusula.Web.Pages
                 sorgu = sorgu.AramaIceren(AramaMetni);
 
             if (!string.IsNullOrWhiteSpace(SeciliKategori))
-                sorgu = sorgu.Where(f => f.FirsatTuru == SeciliKategori);
+                sorgu = sorgu.KategoriIceren(SeciliKategori);
 
             if (!string.IsNullOrWhiteSpace(SeciliSehir))
             {

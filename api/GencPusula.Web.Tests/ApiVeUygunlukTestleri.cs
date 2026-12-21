@@ -50,6 +50,20 @@ public class ApiVeUygunlukTestleri
         GerekliDilSeviyesi = "B1"
     };
 
+    private static FirsatIstegi GecerliIstek(string? tarih = null) => new()
+    {
+        FirsatTuru = "Staj",
+        Baslik = "Yazılım Stajı",
+        Aciklama = "Yazılım stajı ilanı",
+        SonBasvuruTarihi = tarih ?? DateTime.UtcNow.AddDays(30).ToString("yyyy-MM-dd"),
+        Sehir = "İstanbul",
+        KaynakBaglantisi = "https://ornek.com/ilan/1",
+        GerekliBolum = "Bilgisayar",
+        GerekliSinif = "2",
+        MinNotOrtalamasi = 2.50m,
+        GerekliDilSeviyesi = "B1"
+    };
+
     private static ProfilIstegi GecerliProfil(decimal? not = 3.20m) => new()
     {
         AdSoyad = "Test Kullanıcı",
@@ -124,10 +138,42 @@ public class ApiVeUygunlukTestleri
         var db = Db();
         var api = FirsatApi(db, Kimlik("admin-1", Roller.Yonetici));
 
-        var sonuc = Assert.IsAssignableFrom<ObjectResult>(await api.Ekle(GecerliFirsat()));
+        var sonuc = Assert.IsAssignableFrom<ObjectResult>(await api.Ekle(GecerliIstek()));
 
         Assert.Equal(201, sonuc.StatusCode);
         Assert.Single(db.Firsatlar);
+    }
+
+    [Theory]
+    [InlineData("dd.MM.yyyy")]
+    [InlineData("yyyy-MM-dd")]
+    public async Task Ekle_FarkliTarihBicimlerini_KabulEder(string bicim)
+    {
+        var db = Db();
+        var api = FirsatApi(db, Kimlik("admin-1", Roller.Yonetici));
+        var hedef = DateTime.Today.AddDays(10);
+
+        var sonuc = Assert.IsAssignableFrom<ObjectResult>(
+            await api.Ekle(GecerliIstek(hedef.ToString(bicim))));
+
+        Assert.Equal(201, sonuc.StatusCode);
+        Assert.Equal(hedef, db.Firsatlar.Single().SonBasvuruTarihi.Date);
+    }
+
+    [Fact]
+    public async Task Ekle_TurkceKategoriAdini_NormalizeEder()
+    {
+        var db = Db();
+        db.Kategoriler.Add(new Kategori { Ad = "Yarisma" });
+        await db.SaveChangesAsync();
+        var api = FirsatApi(db, Kimlik("admin-1", Roller.Yonetici));
+        var istek = GecerliIstek();
+        istek.FirsatTuru = "Yarışma";
+
+        var sonuc = Assert.IsAssignableFrom<ObjectResult>(await api.Ekle(istek));
+
+        Assert.Equal(201, sonuc.StatusCode);
+        Assert.Equal("Yarisma", db.Firsatlar.Single().FirsatTuru);
     }
 
     [Fact]
@@ -135,10 +181,23 @@ public class ApiVeUygunlukTestleri
     {
         var db = Db();
         var api = FirsatApi(db, Kimlik("admin-1", Roller.Yonetici));
-        var istek = GecerliFirsat();
+        var istek = GecerliIstek();
         istek.FirsatTuru = "OlmayanKategori";
 
         var sonuc = Assert.IsAssignableFrom<ObjectResult>(await api.Ekle(istek));
+        Assert.IsType<ValidationProblemDetails>(sonuc.Value);
+        Assert.Empty(db.Firsatlar);
+    }
+
+    [Theory]
+    [InlineData("31.12.2020")]
+    [InlineData("gecersiz")]
+    public async Task Ekle_GecersizTarih_400Doner_VeKaydetmez(string tarih)
+    {
+        var db = Db();
+        var api = FirsatApi(db, Kimlik("admin-1", Roller.Yonetici));
+
+        var sonuc = Assert.IsAssignableFrom<ObjectResult>(await api.Ekle(GecerliIstek(tarih)));
         Assert.IsType<ValidationProblemDetails>(sonuc.Value);
         Assert.Empty(db.Firsatlar);
     }
@@ -152,7 +211,7 @@ public class ApiVeUygunlukTestleri
         db.Firsatlar.Add(mevcut);
         await db.SaveChangesAsync();
         var api = FirsatApi(db, Kimlik("admin-1", Roller.Yonetici));
-        var istek = GecerliFirsat();
+        var istek = GecerliIstek();
         istek.Baslik = "Güncel Başlık";
 
         Assert.IsType<OkObjectResult>(await api.Guncelle(mevcut.Id, istek));
@@ -170,7 +229,7 @@ public class ApiVeUygunlukTestleri
         var api = FirsatApi(db, Kimlik("admin-1", Roller.Yonetici));
 
         var sonuc = islem == "guncelle"
-            ? await api.Guncelle(999, GecerliFirsat())
+            ? await api.Guncelle(999, GecerliIstek())
             : await api.Sil(999);
 
         Assert.IsType<NotFoundObjectResult>(sonuc);

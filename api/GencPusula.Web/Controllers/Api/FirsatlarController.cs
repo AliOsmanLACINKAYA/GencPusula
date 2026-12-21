@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using System.Globalization;
 using GencPusula.Web.Data;
 using GencPusula.Web.Models;
 using GencPusula.Web.Services;
@@ -29,10 +30,48 @@ public class FirsatlarController : ControllerBase
     private static IActionResult Bulunamadi() =>
         new NotFoundObjectResult(new { kod = "Bulunamadi", mesaj = "Fırsat bulunamadı." });
 
-    private async Task KategoriDogrulaAsync(string firsatTuru)
+    private static readonly CultureInfo TurkceKultur = CultureInfo.GetCultureInfo("tr-TR");
+
+    private static bool TarihCoz(string? metin, out DateTime tarih)
     {
-        if (!await _db.Kategoriler.AnyAsync(k => k.Ad == firsatTuru))
-            ModelState.AddModelError(nameof(Firsat.FirsatTuru), FirsatKurallari.GecerliKategoriMesaji);
+        tarih = default;
+        var deger = (metin ?? string.Empty).Trim();
+        if (deger.Length == 0) return false;
+
+        if (!DateTime.TryParse(deger, TurkceKultur, DateTimeStyles.None, out tarih)
+            && !DateTime.TryParse(deger, CultureInfo.InvariantCulture, DateTimeStyles.AllowWhiteSpaces, out tarih))
+            return false;
+
+        tarih = tarih.Date;
+        return true;
+    }
+
+    private async Task<Firsat?> IstekDogrulaAsync(FirsatIstegi istek)
+    {
+        var kategori = await FirsatKurallari.KategoriEsleAsync(_db, istek.FirsatTuru);
+        if (kategori is null)
+            ModelState.AddModelError(nameof(FirsatIstegi.FirsatTuru), FirsatKurallari.GecerliKategoriMesaji);
+
+        if (!TarihCoz(istek.SonBasvuruTarihi, out var tarih))
+            ModelState.AddModelError(nameof(FirsatIstegi.SonBasvuruTarihi), "Geçerli bir tarih giriniz.");
+        else if (tarih.Date < DateTime.Today)
+            ModelState.AddModelError(nameof(FirsatIstegi.SonBasvuruTarihi), "Son başvuru tarihi geçmiş olamaz.");
+
+        if (!ModelState.IsValid) return null;
+
+        return new Firsat
+        {
+            FirsatTuru = kategori!,
+            Baslik = istek.Baslik,
+            Aciklama = istek.Aciklama,
+            SonBasvuruTarihi = tarih.Date,
+            Sehir = istek.Sehir,
+            KaynakBaglantisi = istek.KaynakBaglantisi,
+            GerekliBolum = istek.GerekliBolum,
+            GerekliSinif = istek.GerekliSinif,
+            MinNotOrtalamasi = istek.MinNotOrtalamasi,
+            GerekliDilSeviyesi = istek.GerekliDilSeviyesi
+        };
     }
 
     [HttpGet]
@@ -75,11 +114,14 @@ public class FirsatlarController : ControllerBase
             sorgu = sorgu.AramaIceren(arama);
 
         var toplamKayit = await sorgu.CountAsync();
-        var kayitlar = await sorgu
-            .AktifOnceSirala()
-            .Skip((sayfa - 1) * sayfaBoyutu)
-            .Take(sayfaBoyutu)
-            .ToListAsync();
+        var atlama = (long)(sayfa - 1) * sayfaBoyutu;
+        var kayitlar = atlama > int.MaxValue
+            ? new List<Firsat>()
+            : await sorgu
+                .AktifOnceSirala()
+                .Skip((int)atlama)
+                .Take(sayfaBoyutu)
+                .ToListAsync();
 
         var profil = await ProfilGetirAsync();
 
@@ -95,34 +137,34 @@ public class FirsatlarController : ControllerBase
 
     [HttpPost]
     [Authorize(AuthenticationSchemes = "Bearer", Roles = Roller.Yonetici)]
-    public async Task<IActionResult> Ekle(Firsat istek)
+    public async Task<IActionResult> Ekle(FirsatIstegi istek)
     {
-        await KategoriDogrulaAsync(istek.FirsatTuru);
-        if (!ModelState.IsValid) return ValidationProblem(ModelState);
+        var kaynak = await IstekDogrulaAsync(istek);
+        if (kaynak is null) return ValidationProblem(ModelState);
 
         var firsat = new Firsat();
-        FirsatKurallari.BilgileriUygula(firsat, istek);
+        FirsatKurallari.BilgileriUygula(firsat, kaynak);
 
         _db.Firsatlar.Add(firsat);
         await _db.SaveChangesAsync();
 
-        return StatusCode(201, FirsatDto.Olustur(firsat, null, YoneticiMi));
+        return StatusCode(201, FirsatDto.Olustur(firsat, await ProfilGetirAsync(), YoneticiMi));
     }
 
     [HttpPut("{id:int}")]
     [Authorize(AuthenticationSchemes = "Bearer", Roles = Roller.Yonetici)]
-    public async Task<IActionResult> Guncelle(int id, Firsat istek)
+    public async Task<IActionResult> Guncelle(int id, FirsatIstegi istek)
     {
         var firsat = await _db.Firsatlar.FindAsync(id);
         if (firsat is null) return Bulunamadi();
 
-        await KategoriDogrulaAsync(istek.FirsatTuru);
-        if (!ModelState.IsValid) return ValidationProblem(ModelState);
+        var kaynak = await IstekDogrulaAsync(istek);
+        if (kaynak is null) return ValidationProblem(ModelState);
 
-        FirsatKurallari.BilgileriUygula(firsat, istek);
+        FirsatKurallari.BilgileriUygula(firsat, kaynak);
         await _db.SaveChangesAsync();
 
-        return Ok(FirsatDto.Olustur(firsat, null, YoneticiMi));
+        return Ok(FirsatDto.Olustur(firsat, await ProfilGetirAsync(), YoneticiMi));
     }
 
     [HttpDelete("{id:int}")]
@@ -169,6 +211,44 @@ public class FirsatlarController : ControllerBase
         var profil = await ProfilGetirAsync();
         return Ok(FirsatDto.Olustur(firsat, profil, YoneticiMi));
     }
+}
+
+public class FirsatIstegi
+{
+    [Required(ErrorMessage = "Fırsat türü zorunludur.")]
+    [StringLength(50, ErrorMessage = "Fırsat türü en fazla 50 karakter olabilir.")]
+    public string FirsatTuru { get; set; } = string.Empty;
+
+    [Required(ErrorMessage = "Başlık alanı zorunludur.")]
+    [StringLength(200, ErrorMessage = "Başlık en fazla 200 karakter olabilir.")]
+    public string Baslik { get; set; } = string.Empty;
+
+    [Required(ErrorMessage = "Açıklama alanı zorunludur.")]
+    public string Aciklama { get; set; } = string.Empty;
+
+    [Required(ErrorMessage = "Son başvuru tarihi zorunludur.")]
+    public string SonBasvuruTarihi { get; set; } = string.Empty;
+
+    [Required(ErrorMessage = "Şehir / bölge bilgisi zorunludur.")]
+    [StringLength(100, ErrorMessage = "Şehir / bölge bilgisi en fazla 100 karakter olabilir.")]
+    public string Sehir { get; set; } = string.Empty;
+
+    [Required(ErrorMessage = "Kaynak bağlantısı zorunludur.")]
+    [Url(ErrorMessage = "Geçerli bir web adresi (http:// veya https://) giriniz.")]
+    [StringLength(500, ErrorMessage = "Kaynak bağlantısı en fazla 500 karakter olabilir.")]
+    public string KaynakBaglantisi { get; set; } = string.Empty;
+
+    [StringLength(250, ErrorMessage = "Bölüm şartı en fazla 250 karakter olabilir.")]
+    public string? GerekliBolum { get; set; }
+
+    [StringLength(100, ErrorMessage = "Sınıf şartı en fazla 100 karakter olabilir.")]
+    public string? GerekliSinif { get; set; }
+
+    [Range(0.00, 4.00, ErrorMessage = "Minimum not ortalaması 0.00 ile 4.00 arasında olmalıdır.")]
+    public decimal? MinNotOrtalamasi { get; set; }
+
+    [StringLength(50, ErrorMessage = "Yabancı dil şartı en fazla 50 karakter olabilir.")]
+    public string? GerekliDilSeviyesi { get; set; }
 }
 
 public class OnayIstegi
