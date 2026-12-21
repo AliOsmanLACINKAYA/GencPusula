@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../yardimcilar/mesaj.dart';
 import '../durum/uygulama_durumu.dart';
 import '../tema/renkler.dart';
 
@@ -17,19 +18,12 @@ class KaydetIkonu extends StatefulWidget {
   });
 
   final int firsatId;
-
   final double iconSize;
-
   final Color? color;
-
   final String? kaydetmeMesaji;
-
   final String? kaldirmaMesaji;
-
   final bool zatenKayitliMesajiniGoster;
-
   final VoidCallback? profilAksiyonu;
-
   final bool kompakt;
 
   @override
@@ -49,20 +43,21 @@ class _KaydetIkonuState extends State<KaydetIkonu> {
         if (kayitId != null) {
           await uygulamaDurumu.firsatKaydiniKaldir(kayitId);
           if (!mounted) return;
-          _mesaj(widget.kaldirmaMesaji);
+          mesajGoster(context, widget.kaldirmaMesaji);
         }
       } else {
         await uygulamaDurumu.firsatKaydet(widget.firsatId);
         if (!mounted) return;
-        _mesaj(widget.kaydetmeMesaji);
+        mesajGoster(context, widget.kaydetmeMesaji);
       }
     } catch (e) {
       if (!mounted) return;
       if (e is ApiHatasi && e.kod == 'ZatenKayitli') {
-        if (widget.zatenKayitliMesajiniGoster) _mesaj(e.mesaj);
+        if (widget.zatenKayitliMesajiniGoster) mesajGoster(context, e.mesaj);
         await uygulamaDurumu.kayitliFirsatlariTazele();
       } else if (e is ApiHatasi && e.kod == 'ProfilGerekli') {
-        _mesaj(
+        mesajGoster(
+          context,
           e.mesaj,
           aksiyon: widget.profilAksiyonu == null
               ? null
@@ -72,21 +67,19 @@ class _KaydetIkonuState extends State<KaydetIkonu> {
                 ),
         );
       } else {
-        _mesaj(hataMesaji(e, 'İşlem tamamlanamadı. Tekrar dene.'));
+        mesajGoster(
+          context,
+          hataMesaji(e, 'İşlem tamamlanamadı. Tekrar dene.'),
+        );
       }
     } finally {
       if (mounted) setState(() => _isleniyor = false);
     }
   }
 
-  void _mesaj(String? metin, {SnackBarAction? aksiyon}) {
-    if (metin == null) return;
-    ScaffoldMessenger.of(context)
-        .showSnackBar(SnackBar(content: Text(metin), action: aksiyon));
-  }
-
   @override
   Widget build(BuildContext context) {
+    final r = context.renk;
     return ListenableBuilder(
       listenable: uygulamaDurumu,
       builder: (context, _) {
@@ -99,18 +92,21 @@ class _KaydetIkonuState extends State<KaydetIkonu> {
           padding: widget.kompakt ? EdgeInsets.zero : null,
           style: widget.kompakt
               ? IconButton.styleFrom(
-                  minimumSize: const Size(28, 24),
+                  minimumSize: const Size(30, 28),
                   tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                 )
               : null,
-          color: widget.color ?? (kayitli ? Renkler.primary : Renkler.muted),
+          color: widget.color ?? (kayitli ? r.heading : r.muted),
           icon: _isleniyor
               ? const SizedBox(
-                  width: 20,
-                  height: 20,
+                  width: 18,
+                  height: 18,
                   child: CircularProgressIndicator(strokeWidth: 2),
                 )
-              : Icon(kayitli ? Icons.bookmark : Icons.bookmark_border),
+              : Icon(
+                  kayitli ? Icons.bookmark : Icons.bookmark_border,
+                  size: widget.iconSize,
+                ),
         );
       },
     );

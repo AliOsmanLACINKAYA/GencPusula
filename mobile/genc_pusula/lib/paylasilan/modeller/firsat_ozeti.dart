@@ -60,6 +60,13 @@ class FirsatOzeti {
 
   String get sonTarih => trTarih(sonBasvuruTarihi);
 
+  int get kalanGun => kalanGunHesapla(sonBasvuruTarihi);
+
+  bool get sonTarihYakin {
+    final gun = kalanGun;
+    return gun >= 0 && gun <= 7;
+  }
+
   String get sonKontrol =>
       sonKontrolTarihi == null ? 'Belirtilmedi' : trTarih(sonKontrolTarihi!);
 }

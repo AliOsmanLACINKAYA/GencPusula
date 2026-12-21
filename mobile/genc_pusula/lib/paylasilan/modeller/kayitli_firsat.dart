@@ -1,4 +1,5 @@
 import '../../cekirdek/yardimcilar/tarih.dart';
+import 'uygunluk.dart';
 
 class KayitliFirsat {
   const KayitliFirsat({
@@ -11,6 +12,7 @@ class KayitliFirsat {
     required this.basvuruDurumu,
     this.kisiselNotlar,
     required this.kayitTarihi,
+    this.uygunluk = const Uygunluk(),
   });
 
   final int id;
@@ -22,6 +24,7 @@ class KayitliFirsat {
   final String basvuruDurumu;
   final String? kisiselNotlar;
   final DateTime kayitTarihi;
+  final Uygunluk uygunluk;
 
   factory KayitliFirsat.fromJson(Map<String, dynamic> json) {
     return KayitliFirsat(
@@ -38,8 +41,11 @@ class KayitliFirsat {
       kayitTarihi:
           DateTime.tryParse(json['kayitTarihi']?.toString() ?? '') ??
           DateTime.now(),
+      uygunluk: Uygunluk.fromJson(json['uygunluk'] as Map<String, dynamic>?),
     );
   }
 
   String get sonTarih => trTarih(sonBasvuruTarihi);
+
+  int get kalanGun => kalanGunHesapla(sonBasvuruTarihi);
 }

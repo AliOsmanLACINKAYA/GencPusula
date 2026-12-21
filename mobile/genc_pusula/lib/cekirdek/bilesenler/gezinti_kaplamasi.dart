@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../durum/uygulama_durumu.dart';
+import '../tema/renkler.dart';
 
 class GezintiKaplamasi extends StatelessWidget {
   const GezintiKaplamasi({super.key, required this.navigationShell});
@@ -10,6 +11,7 @@ class GezintiKaplamasi extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final r = context.renk;
     final sekmeler = [
       (Icons.explore_outlined, Icons.explore, 'Fırsatlar'),
       (Icons.bookmark_border, Icons.bookmark, 'Kaydedilenler'),
@@ -37,6 +39,27 @@ class GezintiKaplamasi extends StatelessWidget {
                     selectedIndex: index,
                     onDestinationSelected: git,
                     labelType: NavigationRailLabelType.all,
+                    minWidth: 64,
+                    backgroundColor: r.surface,
+                    indicatorColor: r.surface2,
+                    selectedIconTheme: IconThemeData(
+                      color: r.heading,
+                      size: 22,
+                    ),
+                    unselectedIconTheme: IconThemeData(
+                      color: r.muted,
+                      size: 22,
+                    ),
+                    selectedLabelTextStyle: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
+                      color: r.heading,
+                    ),
+                    unselectedLabelTextStyle: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w600,
+                      color: r.muted,
+                    ),
                     destinations: [
                       for (final s in sekmeler)
                         NavigationRailDestination(
@@ -47,25 +70,31 @@ class GezintiKaplamasi extends StatelessWidget {
                     ],
                   ),
                 ),
-                const VerticalDivider(width: 1),
+                VerticalDivider(width: 1, color: r.border),
                 Expanded(child: navigationShell),
               ],
             )
           : navigationShell,
       bottomNavigationBar: genis
           ? null
-          : NavigationBar(
-              labelBehavior: NavigationDestinationLabelBehavior.alwaysHide,
-              selectedIndex: index,
-              onDestinationSelected: git,
-              destinations: [
-                for (final s in sekmeler)
-                  NavigationDestination(
-                    icon: Icon(s.$1),
-                    selectedIcon: Icon(s.$2),
-                    label: s.$3,
-                  ),
-              ],
+          : DecoratedBox(
+              decoration: BoxDecoration(
+                color: r.surface,
+                border: Border(top: BorderSide(color: r.border)),
+              ),
+              child: NavigationBar(
+                selectedIndex: index,
+                onDestinationSelected: git,
+                destinations: [
+                  for (final s in sekmeler)
+                    NavigationDestination(
+                      icon: Icon(s.$1),
+                      selectedIcon: Icon(s.$2),
+                      label: s.$3,
+                      tooltip: s.$3,
+                    ),
+                ],
+              ),
             ),
     );
   }

@@ -23,21 +23,27 @@ class UygulamaButonu extends StatelessWidget {
       style: padding == null ? null : FilledButton.styleFrom(padding: padding),
       child: isLoading
           ? SizedBox(
-              width: 20,
-              height: 20,
+              width: 18,
+              height: 18,
               child: CircularProgressIndicator(
                 strokeWidth: 2.2,
-                color: Theme.of(context).colorScheme.primary,
+                color: Theme.of(context).colorScheme.onPrimary,
               ),
             )
           : Row(
               mainAxisSize: MainAxisSize.min,
               children: [
                 if (icon != null) ...[
-                  Icon(icon, size: 20),
-                  const SizedBox(width: 8),
+                  Icon(icon, size: 17),
+                  const SizedBox(width: 6),
                 ],
-                Text(label),
+                Flexible(
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
               ],
             ),
     );

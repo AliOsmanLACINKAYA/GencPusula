@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 import '../../paylasilan/modeller/firsat_ozeti.dart';
+import '../../paylasilan/modeller/kontrol_maddesi.dart';
 import '../../paylasilan/modeller/kayitli_firsat.dart';
 import '../../paylasilan/modeller/profil.dart';
 import '../yapilandirma/api_yapilandirmasi.dart';
@@ -64,7 +65,35 @@ class UygulamaDurumu extends ChangeNotifier {
   String email = '';
   String? adSoyad;
   List<String> roller = const [];
+  bool? profilVar;
   bool hazir = false;
+
+  Profil? _profilOnbellek;
+  Profil? get profilOnbellek => _profilOnbellek;
+
+  List<String>? _bolumlerOnbellek;
+  List<String>? _sehirlerOnbellek;
+  List<String>? _siniflarOnbellek;
+  ({List<String> bolumler, List<String> sehirler, List<String> siniflar})?
+  get profilSecenekleriOnbellek =>
+      _bolumlerOnbellek == null ||
+          _sehirlerOnbellek == null ||
+          _siniflarOnbellek == null
+      ? null
+      : (
+          bolumler: _bolumlerOnbellek!,
+          sehirler: _sehirlerOnbellek!,
+          siniflar: _siniflarOnbellek!,
+        );
+
+  List<String>? _kategorilerOnbellek;
+
+  final Map<int, FirsatOzeti> _firsatOnbellek = {};
+  FirsatOzeti? firsatDetayOnbellek(int id) => _firsatOnbellek[id];
+
+  List<KayitliFirsat> _kayitliFirsatlarOnbellek = const [];
+  List<KayitliFirsat> get kayitliFirsatlarOnbellek => _kayitliFirsatlarOnbellek;
+  bool kayitliFirsatlarYuklendi = false;
 
   bool get girisYapildi => _token != null;
   bool get yoneticiMi => roller.contains('Yonetici');
@@ -104,7 +133,16 @@ class UygulamaDurumu extends ChangeNotifier {
     _token = null;
     email = '';
     adSoyad = null;
+    profilVar = null;
     roller = const [];
+    _profilOnbellek = null;
+    _bolumlerOnbellek = null;
+    _sehirlerOnbellek = null;
+    _siniflarOnbellek = null;
+    _firsatOnbellek.clear();
+    _kategorilerOnbellek = null;
+    _kayitliFirsatlarOnbellek = const [];
+    kayitliFirsatlarYuklendi = false;
     _kayitliFirsatKayitIdleri.clear();
     notifyListeners();
 
@@ -139,12 +177,18 @@ class UygulamaDurumu extends ChangeNotifier {
       '/api/firsatlar/ara',
       queryParameters: parametreler,
     );
-    return FirsatSayfasi.fromJson(veri as Map<String, dynamic>);
+    final sonuc = FirsatSayfasi.fromJson(veri as Map<String, dynamic>);
+    for (final firsat in sonuc.kayitlar) {
+      _firsatOnbellek[firsat.id] = firsat;
+    }
+    return sonuc;
   }
 
   Future<FirsatOzeti> firsatDetayGetir(int id) async {
     final veri = await _get('/api/firsatlar/$id');
-    return FirsatOzeti.fromJson(veri as Map<String, dynamic>);
+    final firsat = FirsatOzeti.fromJson(veri as Map<String, dynamic>);
+    _firsatOnbellek[id] = firsat;
+    return firsat;
   }
 
   Future<List<FirsatOzeti>> firsatlariGetir() async {
@@ -158,10 +202,46 @@ class UygulamaDurumu extends ChangeNotifier {
   }
 
   Future<List<String>> kategorileriGetir() async {
+    final mevcut = _kategorilerOnbellek;
+    if (mevcut != null) return mevcut;
     final veri = await _get('/api/kategoriler');
-    if (veri is List) return veri.map((e) => e.toString()).toList();
+    if (veri is List) {
+      final liste = veri.map((e) => e.toString()).toList();
+      _kategorilerOnbellek = liste;
+      return liste;
+    }
     throw const ApiHatasi('Kategoriler yüklenemedi.');
   }
+
+  Future<List<String>> sehirleriGetir() async {
+    final veri = await _get('/api/firsatlar/sehirler');
+    if (veri is List) return veri.map((e) => e.toString()).toList();
+    throw const ApiHatasi('Bölgeler yüklenemedi.');
+  }
+
+  Future<List<KontrolMaddesi>> kontrolListesiGetir(int firsatId) async {
+    final veri = await _get('/api/firsatlar/$firsatId/kontrol-listesi');
+    if (veri is List) {
+      return veri
+          .map((e) => KontrolMaddesi.fromJson(e as Map<String, dynamic>))
+          .toList();
+    }
+    throw const ApiHatasi('Kontrol listesi yüklenemedi.');
+  }
+
+  Future<KontrolMaddesi> kontrolMaddesiDegistir(
+    int firsatId,
+    int maddeId,
+  ) async {
+    final veri = await _patch(
+      '/api/firsatlar/$firsatId/kontrol-listesi/$maddeId',
+      const {},
+    );
+    return KontrolMaddesi.fromJson(veri);
+  }
+
+  Future<void> kontrolListesiSifirla(int firsatId) =>
+      _delete('/api/firsatlar/$firsatId/kontrol-listesi');
 
   Future<FirsatOzeti> firsatEkle(Map<String, dynamic> govde) async {
     return FirsatOzeti.fromJson(await _post('/api/firsatlar', govde));
@@ -193,16 +273,37 @@ class UygulamaDurumu extends ChangeNotifier {
     final veri = await _get('/api/profil');
     if (veri is Map<String, dynamic>) {
       final profil = Profil.fromJson(veri);
-      _profilAdiniGuncelle(profil);
+      _profilGuncelle(profil);
       return profil;
     }
     throw const ApiHatasi('Sunucudan beklenmeyen bir yanıt geldi.');
   }
 
+  Future<
+    ({List<String> bolumler, List<String> sehirler, List<String> siniflar})
+  >
+  profilSecenekleriGetir() async {
+    final mevcut = profilSecenekleriOnbellek;
+    if (mevcut != null) return mevcut;
+    final veri = await _get('/api/profil/secenekler');
+    if (veri is Map<String, dynamic>) {
+      List<String> liste(dynamic deger) =>
+          deger is List ? deger.map((e) => e.toString()).toList() : <String>[];
+      final bolumler = liste(veri['bolumler']);
+      final sehirler = liste(veri['sehirler']);
+      final siniflar = liste(veri['siniflar']);
+      _bolumlerOnbellek = bolumler;
+      _sehirlerOnbellek = sehirler;
+      _siniflarOnbellek = siniflar;
+      return (bolumler: bolumler, sehirler: sehirler, siniflar: siniflar);
+    }
+    return (bolumler: <String>[], sehirler: <String>[], siniflar: <String>[]);
+  }
+
   Future<Profil> profilKaydet(Profil profil) async {
     final veri = await _put('/api/profil', profil.toJson());
     final kaydedilen = Profil.fromJson(veri);
-    _profilAdiniGuncelle(kaydedilen);
+    _profilGuncelle(kaydedilen);
     return kaydedilen;
   }
 
@@ -214,7 +315,7 @@ class UygulamaDurumu extends ChangeNotifier {
       () => _dio.post('/api/profil/fotografi', data: formData),
     );
     final profil = Profil.fromJson(veri);
-    _profilAdiniGuncelle(profil);
+    _profilGuncelle(profil);
     return profil;
   }
 
@@ -224,7 +325,9 @@ class UygulamaDurumu extends ChangeNotifier {
     } catch (_) {}
   }
 
-  void _profilAdiniGuncelle(Profil profil) {
+  void _profilGuncelle(Profil profil) {
+    profilVar = profil.profilVar;
+    _profilOnbellek = profil;
     final ad = profil.adSoyad.trim();
     final yeniAdSoyad = ad.isEmpty ? null : ad;
     if (yeniAdSoyad == adSoyad) return;
@@ -238,6 +341,8 @@ class UygulamaDurumu extends ChangeNotifier {
       final kayitlar = veri
           .map((e) => KayitliFirsat.fromJson(e as Map<String, dynamic>))
           .toList();
+      _kayitliFirsatlarOnbellek = kayitlar;
+      kayitliFirsatlarYuklendi = true;
       _kayitliFirsatKayitIdleri
         ..clear()
         ..addEntries(kayitlar.map((k) => MapEntry(k.firsatId, k.id)));
@@ -259,6 +364,12 @@ class UygulamaDurumu extends ChangeNotifier {
     final veri = await _post('/api/kayitli-firsatlar', {'firsatId': firsatId});
     final kayit = KayitliFirsat.fromJson(veri);
     _kayitliFirsatKayitIdleri[kayit.firsatId] = kayit.id;
+    if (kayitliFirsatlarYuklendi) {
+      _kayitliFirsatlarOnbellek = [
+        ..._kayitliFirsatlarOnbellek.where((k) => k.id != kayit.id),
+        kayit,
+      ];
+    }
     _kayitliFirsatlarDegisti();
     return kayit;
   }
@@ -266,6 +377,11 @@ class UygulamaDurumu extends ChangeNotifier {
   Future<void> firsatKaydiniKaldir(int kayitId) async {
     await _delete('/api/kayitli-firsatlar/$kayitId');
     _kayitliFirsatKayitIdleri.removeWhere((_, id) => id == kayitId);
+    if (kayitliFirsatlarYuklendi) {
+      _kayitliFirsatlarOnbellek = _kayitliFirsatlarOnbellek
+          .where((k) => k.id != kayitId)
+          .toList();
+    }
     _kayitliFirsatlarDegisti();
   }
 
@@ -279,6 +395,13 @@ class UygulamaDurumu extends ChangeNotifier {
       'kisiselNotlar': kisiselNotlar ?? kayit.kisiselNotlar,
     });
     final guncel = KayitliFirsat.fromJson(veri);
+    _kayitliFirsatKayitIdleri[guncel.firsatId] = guncel.id;
+    if (kayitliFirsatlarYuklendi) {
+      _kayitliFirsatlarOnbellek = [
+        for (final k in _kayitliFirsatlarOnbellek)
+          if (k.id == guncel.id) guncel else k,
+      ];
+    }
     _kayitliFirsatlarDegisti();
     return guncel;
   }
