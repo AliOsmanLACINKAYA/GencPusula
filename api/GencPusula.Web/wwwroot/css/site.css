@@ -411,6 +411,7 @@ body {
 }
 
 .firsat-kart {
+    position: relative;
     display: flex;
     flex-direction: column;
     padding: 1.25rem;
@@ -518,6 +519,24 @@ body {
     color: var(--gp-action-fg);
     text-decoration: none;
     transition: background-color 0.15s ease, transform 0.15s ease;
+}
+
+.firsat-detay-link::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    border-radius: 1rem;
+}
+
+.firsat-detay-link:focus-visible::after {
+    outline: 2px solid var(--gp-heading);
+    outline-offset: 3px;
+}
+
+.firsat-kart :is(a:not(.firsat-detay-link), button, select, form) {
+    position: relative;
+    z-index: 2;
 }
 
 .firsat-detay-link:hover {

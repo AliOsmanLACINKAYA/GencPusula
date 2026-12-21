@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../cekirdek/durum/uygulama_durumu.dart';
 import '../../cekirdek/tema/renkler.dart';
@@ -301,7 +302,7 @@ class _AdminScreenState extends State<YonetimEkrani> {
   Widget _satir(FirsatOzeti firsat) {
     return ListTile(
       contentPadding: EdgeInsets.zero,
-      onTap: () => _duzenle(firsat),
+      onTap: () => context.push('/firsat/${firsat.id}'),
       title: Text(firsat.baslik, maxLines: 2, overflow: TextOverflow.ellipsis),
       subtitle: Wrap(
         spacing: 8,
