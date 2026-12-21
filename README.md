@@ -14,7 +14,7 @@
 | Veri Erişimi | Entity Framework Core 10, Npgsql 10.0.4 |
 | API Dokümantasyonu | Swagger / OpenAPI (`/swagger`) |
 | Test | xUnit, EF Core InMemory |
-| Mobil | Flutter (Dart) |
+| Mobil | Flutter 3.47.5 (Dart 3.13.4) |
 
 ## Depo Yapısı
 
@@ -94,15 +94,43 @@ Varsayılan adresler: `https://localhost:7152`, `http://localhost:5017`; Swagger
 # Backend testleri
 cd api
 dotnet test
+```
 
-# Mobil
+## Mobil Uygulama
+
+Flutter 3.47.5 (Dart 3.13.4) · `mobile/genc_pusula`
+
+```bash
 cd mobile/genc_pusula
 flutter pub get
 flutter run
 flutter test
 ```
 
-Mobil API adresi Android emülatöründe `http://10.0.2.2:5017`, fiziksel cihazda bilgisayarın yerel IP adresi (`http://<ip>:5017`) olmalıdır.
+API adresi emülatörde `http://10.0.2.2:5017` varsayılandır. Fiziksel cihazda: `flutter run --dart-define=API_BASE_URL=http://<BILGISAYAR_IP>:5017` (API: `dotnet run --urls "http://0.0.0.0:5017"`).
+
+## Kullanım Kılavuzu
+
+1. **Giriş / Kayıt:** E-posta ve parolayla giriş yapın; hesabınız yoksa **Kayıt ol** ile oluşturun.
+2. **Fırsatlar:** Kategori, bölge ve arama ile filtreleyin; karta dokunarak detayı ve kaynak bağlantısını açın.
+3. **Profil:** Bölüm, sınıf, not ortalaması ve tercihlerinizi girin; uygunluk sonuçları profilinize göre hesaplanır.
+4. **Kaydetme:** Fırsat kartındaki kaydet ikonuyla kaydedin; **Kaydedilenler** sekmesinde başvuru durumunu ve uygunluk rozetini, fırsat detayında kontrol listesini takip edin.
+5. **Yönetim (Yonetici):** Fırsat ekleyin, düzenleyin, silin ve onay durumunu güncelleyin.
+
+## Ekran Görüntüleri
+
+<table>
+<tr>
+<td align="center"><img src="docs/ekran-goruntuleri/01-firsatlar.png" width="260"><br>Fırsatlar</td>
+<td align="center"><img src="docs/ekran-goruntuleri/02-firsat-detay.png" width="260"><br>Fırsat Detayı</td>
+<td align="center"><img src="docs/ekran-goruntuleri/03-kaydedilenler.png" width="260"><br>Kaydedilenler</td>
+</tr>
+<tr>
+<td align="center"><img src="docs/ekran-goruntuleri/04-profil.png" width="260"><br>Profil</td>
+<td align="center"><img src="docs/ekran-goruntuleri/05-yonetim.png" width="260"><br>Yönetim</td>
+<td align="center"><img src="docs/ekran-goruntuleri/06-firsat-formu.png" width="260"><br>Fırsat Ekleme / Düzenleme</td>
+</tr>
+</table>
 
 ## Swagger Kullanımı
 
@@ -127,8 +155,12 @@ Mobil API adresi Android emülatöründe `http://10.0.2.2:5017`, fiziksel cihazd
 | `PUT` | `/api/firsatlar/{id}` | Bearer (`Yonetici`) | Fırsatı günceller, son kontrol tarihini yeniler. |
 | `DELETE` | `/api/firsatlar/{id}` | Bearer (`Yonetici`) | Fırsatı siler (`204`). |
 | `PATCH` | `/api/firsatlar/{id}/onay` | Bearer veya web (`Yonetici`) | Onay durumunu günceller. |
+| `GET` | `/api/firsatlar/sehirler` | Bearer | Fırsatlardaki bölgeleri listeler. |
+| `GET` / `PATCH` / `DELETE` | `/api/firsatlar/{id}/kontrol-listesi` | Bearer | Kontrol listesini getirir, madde işaretler (`.../{maddeId}`), sıfırlar. |
 | `GET` | `/api/kategoriler` | Bearer | Kategorileri listeler. |
 | `GET` / `PUT` | `/api/profil` | Bearer | Profili getirir / oluşturur-günceller. |
+| `GET` | `/api/profil/secenekler` | Bearer | Bölüm, şehir ve sınıf listelerini döner. |
+| `POST` | `/api/profil/fotografi` | Bearer | Profil fotoğrafı yükler. |
 | `GET` / `POST` | `/api/kayitli-firsatlar` | Bearer | Kayıtlı fırsatları listeler / yeni kayıt ekler. |
 | `PATCH` / `DELETE` | `/api/kayitli-firsatlar/{id}` | Bearer | Durum-not günceller / kaydı siler. |
 | `POST` | `/api/kaynaklar/cek` | Bearer veya web (`Yonetici`) | Dış kaynaklardan adayları çekip onay kuyruğuna ekler. |

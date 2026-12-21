@@ -1,7 +1,7 @@
 # Hafta 9 — Test Sonuçları ve Hata Giderme Raporu
 
 **Tarih:** 17.12.2026 (güncelleme: 21.12.2026)  
-**Dal (Branch):** `main`  
+**Dal (Branch):** `hafta-09-genel-duzenlemeler`  
 **Kapsam:** Kayıtlı fırsatlar, başvuru durumları, kontrol listesi, form doğrulamaları, hatalı girişler, boş sonuçlar, sayfa yönlendirmeleri ve öncelikli hata düzeltmeleri.
 
 ---
@@ -12,9 +12,9 @@
 | :--- | :---: | :---: | :---: | :---: |
 | Başlangıç (Hafta 9 öncesi) | 85 | 85 | 0 | 0 |
 | Düzeltme ve ek senaryolar sonrası | 97 | 97 | 0 | 0 |
-| Güncel (API/form ve ikon düzeltmeleri sonrası) | 119 | 119 | 0 | 0 |
+| Güncel (API/form ve ikon düzeltmeleri sonrası) | 120 | 120 | 0 | 0 |
 
-Mobil testler: **22 / 22** (`flutter test`). `flutter analyze` temiz, backend build 0 uyarı / 0 hata.
+Mobil testler: **23 / 23** (`flutter test`). `flutter analyze` temiz, backend build 0 uyarı / 0 hata.
 
 **Güncel Test Sınıfları:**
 * `YonetimYetkiTestleri`: `/Yonetim` sayfalarının `Yonetici` rolü zorunluluğu ve `/ErisimReddedildi` sayfasının HTTP `403` yanıtı.
